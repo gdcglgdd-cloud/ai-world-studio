@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANIMATION AI STUDIO</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#0e0c1d;color:#f2efff}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2b2552}
+h1{font-size:17px;letter-spacing:.5px;direction:ltr}h1 b{color:#ffb84d}
+main{display:grid;gap:10px;padding:8px;max-width:1300px;margin:auto}
+.stage,.panel{display:grid;gap:8px;min-width:0;align-content:start}
+canvas#cv{display:block;margin:auto;max-width:100%;max-height:44vh;border-radius:10px;background:#000;touch-action:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,.file{background:#322b5e;color:#fff;border:0;border-radius:9px;padding:8px 11px;font:inherit;font-size:14px;cursor:pointer}
+button.on{background:#7b5cff}button.main,.file.main{background:#ffb84d;color:#221600;font-weight:700}
+button:disabled{opacity:.45}
+input[type=text],input[type=password],textarea,select{width:100%;background:#0e0c1d;color:#fff;border:1px solid #453b7d;border-radius:9px;padding:8px;font:inherit;font-size:14px}
+.row select{width:auto;flex:1;min-width:0}.row input[type=text]{flex:1;width:auto;min-width:0}
+input[type=file]{display:none}input[type=range]{flex:1;min-width:90px}
+.tabs{display:flex;overflow-x:auto;gap:4px}.tabs button{white-space:nowrap}
+.card{background:#1c1836;border-radius:12px;padding:11px;display:grid;gap:8px;min-width:0}
+.tab{display:none;gap:8px}.tab.on{display:grid}
+#timeline{display:flex;gap:3px;overflow-x:auto}#timeline button{flex:none;position:relative;overflow:hidden;text-align:start}
+h3{font-size:14px;color:#c9bfff}small{color:#a89fd6;line-height:1.6}
+label{font-size:13px;color:#c9bfff}
+#cast{max-height:260px;overflow-y:auto}#cast button{display:grid;justify-items:center;width:76px;padding:4px}#cast canvas{width:54px;height:54px}
+#status{color:#ffd9a0;min-height:20px}
+[hidden]{display:none!important}
+@media(min-width:900px){main{grid-template-columns:3fr 2fr;align-items:start}.stage{position:sticky;top:8px}canvas#cv{max-height:66vh}}
+</style>
+</head>
+<body>
+<header><h1><b>ANIMATION</b> AI STUDIO</h1><button id="lang">English</button></header>
+<main>
+<section class="stage">
+  <canvas id="cv"></canvas>
+  <div class="row"><input type="range" id="scrub" min="0" max="100" value="0" aria-label="time"><small id="time"></small></div>
+  <div class="row"><button class="main" id="play" data-en="▶ Preview film">▶ عاين الفيلم</button><button id="playOne" data-en="▶ This scene">▶ هالمشهد</button><button id="recMotion" hidden data-en="⏺ Record motion">⏺ سجّل حركة</button></div>
+  <small id="status"></small>
+  <div id="timeline"></div>
+  <div class="row"><button id="addS" data-en="➕ Scene">➕ مشهد</button><button id="dupS" data-en="📄 Duplicate">📄 تكرار</button><button id="upS" data-en="⬅ Earlier">➡ قدّم</button><button id="downS" data-en="Later ➡">أخّر ⬅</button><button id="delS" data-en="🗑 Delete scene">🗑 حذف المشهد</button></div>
+</section>
+<section class="panel">
+  <nav class="tabs">
+    <button data-tab="cast" data-en="🧍 Characters">🧍 الشخصيات</button><button data-tab="sel" data-en="🎯 Selected">🎯 المحدد</button><button data-tab="scene" data-en="🌄 Scene">🌄 المشهد</button><button data-tab="ai" data-en="✨ AI">✨ الذكاء</button><button data-tab="proj" data-en="💾 Projects">💾 المشاريع</button><button data-tab="out" data-en="⬇ Export">⬇ التصدير</button>
+  </nav>
+
+  <div class="tab" id="t-cast">
+    <div class="card"><div class="row" id="cast"></div></div>
+    <div class="card"><h3 data-en="Your photo as a character face">صورتك وجه لشخصية</h3><label class="file main"><span data-en="📷 Upload a face photo">📷 ارفع صورة وجه</span><input type="file" id="faceImg" accept="image/*"></label></div>
+    <div class="card"><h3 data-en="My library">مكتبتي</h3><div class="row" id="lib"></div></div>
+    <div class="card"><h3 data-en="Objects and text">أغراض ونصوص</h3><div class="row" id="emo"></div><div class="row"><button id="addT" data-en="🔤 Text">🔤 نص</button><label class="file"><span data-en="🖼 Image">🖼 صورة</span><input type="file" id="img" accept="image/*"></label></div></div>
+  </div>
+
+  <div class="tab" id="t-sel">
+    <div class="card" id="none"><small data-en="Tap something on the stage to select it.">اضغط على شخصية أو غرض بالشاشة.</small></div>
+    <div class="card" id="selBox">
+      <div class="row"><label data-en="Size">الحجم</label><input type="range" id="size" min="40" max="700"></div>
+      <div class="row"><button id="flip" data-en="↔ Flip">↔ اقلب</button><button id="front" data-en="⬆ Bring forward">⬆ للأمام</button><button id="copyE" data-en="📄 Duplicate">📄 تكرار</button><button id="delE" data-en="🗑 Delete">🗑 حذف</button></div>
+      <div id="objBox"><input type="text" id="txt"><div class="row"><label data-en="Animation">الحركة</label><select id="anim"></select><input type="color" id="color"></div></div>
+    </div>
+    <div class="card charOnly">
+      <h3 data-en="Movement">الحركة</h3>
+      <div class="row"><select id="act"></select></div>
+      <div class="row"><button id="goto" data-en="📍 Move to…">📍 وين يروح؟</button><button id="back" data-en="🔁 Go and return">🔁 روح وارجع</button><button id="stay" data-en="✋ Don't move">✋ لا يمشي</button></div>
+      <div class="row"><label data-en="Speed">السرعة</label><input type="range" id="speed" min="0.3" max="2.5" step="0.1"></div>
+      <div class="row"><label data-en="Head tilt">ميلان الراس</label><input type="range" id="head" min="-35" max="35"></div>
+      <div class="row"><button id="saveMove" data-en="💾 Save motion to library">💾 احفظ الحركة بالمكتبة</button></div>
+    </div>
+    <div class="card charOnly">
+      <h3 data-en="Speech">الكلام والصوت</h3>
+      <textarea id="say" rows="2"></textarea>
+      <div class="row"><label data-en="Starts at (sec)">يبدأ بالثانية</label><input type="range" id="at" min="0" max="30" step="0.1"><b id="atV"></b></div>
+      <div class="row"><label data-en="Emotion">المشاعر</label><select id="mood"></select></div>
+      <div class="row"><button id="mic" data-en="🎙 Record voice">🎙 سجّل صوتك</button><label class="file"><span data-en="🎵 Upload audio">🎵 ارفع تسجيل</span><input type="file" id="aud" accept="audio/*"></label><button id="noAud" data-en="Remove audio">حذف الصوت</button></div>
+      <div class="row"><select id="voice"></select><select id="style"></select></div>
+      <button id="tts" data-en="🗣 Generate human voice (needs API key)">🗣 ولّد صوت بشري (بدو مفتاح API)</button>
+      <small data-en="Without audio the character uses a cartoon mumble. Recorded or generated audio drives the lip sync.">بدون تسجيل بيطلع صوت كرتوني «بَبَبَ». التسجيل أو الصوت المولّد بيحرّك التم على قده.</small>
+    </div>
+    <div class="card charOnly">
+      <h3 data-en="Look">الشكل</h3>
+      <div class="row"><label data-en="Skin">البشرة</label><input type="color" data-look="skin"><label data-en="Hair">الشعر</label><input type="color" data-look="hair"><label data-en="Eyes">العيون</label><input type="color" data-look="eyes"></div>
+      <div class="row"><label data-en="Top">اللبس</label><input type="color" data-look="shirt"><label data-en="Bottom">البنطلون</label><input type="color" data-look="pants"></div>
+      <div class="row"><label data-en="Hair style">قصة الشعر</label><select id="hairStyle"></select></div>
+      <div class="row"><label data-en="Body width">عرض الجسم</label><input type="range" id="width" min="0.7" max="1.5" step="0.05"></div>
+      <div class="row" id="acc"></div>
+      <div class="row"><button id="saveChar" data-en="💾 Save character">💾 احفظ الشخصية</button></div>
+    </div>
+  </div>
+
+  <div class="tab" id="t-scene">
+    <div class="card">
+      <h3 data-en="Background">الخلفية</h3><select id="bg"></select>
+      <div class="row"><label class="file"><span data-en="🖼 My background">🖼 خلفيتي</span><input type="file" id="bgImg" accept="image/*"></label><button id="noBg" data-en="Remove">شيلها</button><input type="range" id="bgZoom" min="1" max="2.5" step="0.05"><button id="saveBg" data-en="💾 Save">💾 احفظها</button></div>
+      <div class="row"><label data-en="Duration">المدة</label><input type="range" id="dur" min="2" max="60" step="1"><b id="durV"></b></div>
+      <input type="text" id="caption">
+    </div>
+    <div class="card">
+      <h3 data-en="Camera and light">الكاميرا والإضاءة</h3>
+      <div class="row"><label data-en="Camera">الكاميرا</label><select id="camera"></select></div>
+      <div class="row"><label data-en="Zoom">تقريب</label><input type="range" id="zoom" min="1" max="2" step="0.05"><label data-en="Angle">زاوية</label><input type="range" id="angle" min="-12" max="12"></div>
+      <div class="row"><label data-en="Light">الإضاءة</label><input type="range" id="light" min="30" max="140"><button id="shadow" data-en="Shadows">الظلال</button></div>
+      <div class="row"><label data-en="Weather">الطقس</label><select id="weather"></select></div>
+      <div class="row"><label data-en="Transition">الانتقال</label><select id="transition"></select></div>
+    </div>
+    <div class="card">
+      <h3 data-en="Sound">الصوت</h3>
+      <div class="row"><label data-en="Effect">مؤثر</label><select id="sfx"></select><button id="hear">🔊</button></div>
+      <div class="row"><label data-en="At (sec)">بالثانية</label><input type="range" id="sfxAt" min="0" max="30" step="0.5"><b id="sfxV"></b></div>
+      <div class="row"><button id="smic" data-en="🎙 Narrate scene">🎙 سجّل راوي للمشهد</button><label class="file"><span data-en="🎵 Scene audio">🎵 ملف صوت</span><input type="file" id="saud" accept="audio/*"></label><button id="sNoAud" data-en="Remove">حذف</button></div>
+      <div class="row"><label data-en="Film music">موسيقى الفيلم</label><select id="music"></select></div>
+    </div>
+  </div>
+
+  <div class="tab" id="t-ai">
+    <div class="card">
+      <h3 data-en="Story to scenes">من قصة لمشاهد</h3>
+      <textarea id="story" rows="4"></textarea>
+      <div class="row"><button class="main" id="gen" data-en="✨ Build with AI">✨ ابنيها بالذكاء الاصطناعي</button><button id="genLocal" data-en="Quick build (no key)">بناء سريع (بلا مفتاح)</button></div>
+    </div>
+    <div class="card">
+      <h3 data-en="Character from a description">شخصية من وصف</h3>
+      <div class="row"><input type="text" id="desc"><button id="mkChar" data-en="Create">اعملها</button></div>
+    </div>
+    <div class="card">
+      <h3 data-en="API settings (Gemini)">إعدادات الربط (Gemini)</h3>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#ffb84d" data-en="1) Tap here, sign in with Google and create a key">١) اضغط هون، سجّل بحساب غوغل واعمل مفتاح (Create API key)</a>
+      <small data-en="2) Copy it, paste it here, then tap Test">٢) انسخه والصقه هون، وبعدين اضغط «جرّب الربط»</small>
+      <input type="password" id="key" placeholder="API key" autocomplete="off">
+      <button class="main" id="testKey" data-en="✅ Test connection">✅ جرّب الربط</button>
+      <div class="row"><input type="text" id="textModel"><input type="text" id="ttsModel"></div>
+      <small data-en="Get a key at aistudio.google.com. It is stored only in this browser. Google sets the free limits. Video generation engines are not connected.">خد مفتاح من aistudio.google.com. بينحفظ بهالمتصفح بس. حدود المجاني بتحددها غوغل. محرك توليد فيديو بالذكاء الاصطناعي غير مربوط.</small>
+    </div>
+  </div>
+
+  <div class="tab" id="t-proj">
+    <div class="card">
+      <div class="row"><input type="text" id="pname"><button id="newP" data-en="➕ New">➕ مشروع جديد</button></div>
+      <div id="projects" style="display:grid;gap:6px"></div>
+      <div class="row"><button id="exportP" data-en="⬇ Project file">⬇ ملف المشروع</button><label class="file"><span data-en="Open file">فتح ملف</span><input type="file" id="importP" accept=".json"></label></div>
+    </div>
+  </div>
+
+  <div class="tab" id="t-out">
+    <div class="card">
+      <div class="row"><label data-en="Shape">المقاس</label><select id="ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option></select></div>
+      <div class="row"><label data-en="Quality">الدقة</label><select id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="2160">4K</option></select></div>
+      <div class="row"><button id="subs" data-en="Subtitles and bubbles">الترجمة وفقاعات الكلام</button></div>
+      <div class="row"><button class="main" id="export" data-en="⬇ Export whole film">⬇ نزّل الفيلم كامل</button><button id="one" data-en="⬇ This scene">⬇ هالمشهد</button><button id="png" data-en="📸 Picture">📸 صورة</button></div>
+      <small id="fmt"></small>
+    </div>
+  </div>
+</section>
+</main>
+<script>
+'use strict';
+/* الحالة المشتركة */
+const $=id=>document.getElementById(id);
+const cv=$('cv');let g=cv.getContext('2d');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o,(k,v)=>k[0]=='_'?undefined:v));
+const imgs={};function getImg(src){if(!imgs[src]){imgs[src]=new Image();imgs[src].onload=()=>window.redraw&&redraw();imgs[src].src=src}return imgs[src]}
+let LANG='ar';try{LANG=localStorage.getItem('as_lang')||'ar'}catch(e){}
+const T=(ar,en)=>LANG=='ar'?ar:en;
+const el=o=>Object.assign({id:uid(),type:'emoji',val:'⭐',x:.5,y:.6,size:150,anim:'float',color:'#ffffff',flip:false},o);
+const ch=(k,o={})=>el({type:'char',val:k,y:.82,size:380,anim:'none',act:'stand',to:null,back:false,say:'',at:0,mood:'neutral',voice:'',audio:null,speed:1,head:0,width:1,look:{},pose:null,motion:null,...o});
+const scene=(o={})=>Object.assign({bg:'meadow:day',custom:null,bgZoom:1,dur:6,caption:'',els:[],audio:null,camera:'none',zoom:1,angle:0,weather:'none',light:100,shadow:true,transition:'fade',sfx:'',sfxAt:0},o);
+const project=(o={})=>Object.assign({id:uid(),name:T('فيلمي','My film'),ratio:'16:9',res:720,music:'happy',subs:true,scenes:[scene()]},o);
+const starter=()=>project({scenes:[scene({caption:T('أهلاً فيكم!','Welcome!'),camera:'in',els:[
+  ch('boy',{x:.15,to:[.36,.82],say:T('مرحبا! أنا سامر','Hi! I am Sam'),at:1.5,mood:'happy'}),ch('girl',{x:.7,flip:true,act:'wave',say:T('أهلين سامر','Hello Sam'),at:3.8,mood:'happy'})]})]});
+let P,cur=0,sel=null,busy=false,playing=false,scrub=0;
+const S=()=>P.scenes[cur];
+const E=()=>S().els.find(e=>e.id==sel);
+const say=(ar,en)=>$('status').textContent=T(ar,en);
+</script>
+<script>
+'use strict';
+/* ===== الشخصيات ===== */
+const C=(name,skin,shirt,pants,hair,o={})=>({name,skin,shirt,pants,hair,style:'short',ears:'',extra:'',k:1,pitch:300,...o});
+const CHARS={
+boy:C('سامر','#f2c49b','#3b82f6','#334155','#4a2c14',{k:.8,pitch:420}),
+girl:C('لانا','#f6cda8','#ec4899','#f9a8d4','#6b3a17',{style:'pony',k:.8,pitch:520,extra:'skirt'}),
+dad:C('أبو أحمد','#d9a066','#15803d','#1f2937','#111111',{extra:'mustache',pitch:170}),
+mom:C('أم أحمد','#f0c29a','#9333ea','#6b21a8','#3b1f0e',{style:'long',pitch:360,extra:'skirt'}),
+hijab:C('مريم','#f2c6a0','#0d9488','#115e59','#c2416c',{style:'hijab',pitch:380,extra:'skirt'}),
+hgirl:C('سلمى','#e8b48a','#f59e0b','#b45309','#7c6cf0',{style:'hijab',pitch:500,k:.8}),
+grandpa:C('الجد','#e8b990','#78716c','#44403c','#e5e5e5',{style:'bald',extra:'beard glasses',pitch:140}),
+grandma:C('الجدة','#efc4a0','#be7c9b','#6d4c5e','#d6d3d1',{style:'bun',extra:'glasses skirt',pitch:330}),
+teacher:C('المعلمة','#f2c49b','#1e3a8a','#1e293b','#2b1608',{style:'bun',extra:'glasses',pitch:350}),
+doctor:C('الدكتور','#d9a878','#f8fafc','#64748b','#1c1917',{extra:'glasses',pitch:220}),
+police:C('الشرطي','#e0ac7e','#1d4ed8','#172554','#111111',{extra:'cap',pitch:190}),
+fire:C('الإطفائي','#c98d5e','#dc2626','#7f1d1d','#111111',{extra:'helmet',pitch:200}),
+chef:C('الشيف','#f2c49b','#ffffff','#374151','#3b1f0e',{extra:'chef mustache',pitch:240}),
+worker:C('المهندس','#d9a066','#f97316','#1e40af','#111111',{extra:'helmet beard',pitch:180}),
+farmer:C('الفلاح','#c98d5e','#84cc16','#713f12','#292524',{extra:'hat mustache',pitch:210}),
+astro:C('رائد الفضاء','#f2c49b','#e2e8f0','#cbd5e1','#4a2c14',{extra:'bubble',pitch:260}),
+king:C('الملك','#e8b48a','#b91c1c','#581c87','#57534e',{extra:'crown beard cape',pitch:150}),
+princess:C('الأميرة','#f8d3b0','#f472b6','#db2777','#f4c430',{style:'long',extra:'crown skirt',pitch:540}),
+hero:C('البطل','#e0ac7e','#2563eb','#1e3a8a','#111111',{extra:'cape mask',pitch:230}),
+ninja:C('النينجا','#f2c49b','#18181b','#27272a','#18181b',{style:'hijab',pitch:280}),
+player:C('اللاعب','#a86b42','#ef4444','#f8fafc','#18120e',{pitch:260}),
+clown:C('المهرج','#fde7d6','#eab308','#7c3aed','#ef4444',{style:'curly',extra:'nose',pitch:450}),
+robot:C('روبوت','#b8c4d6','#64748b','#475569','#38bdf8',{style:'robot',pitch:120}),
+alien:C('فضائي','#86e06c','#7c3aed','#4c1d95','#86e06c',{style:'alien',k:.85,pitch:600}),
+cat:C('قطة','#f59e42','#f59e42','#f59e42','#f59e42',{style:'none',ears:'cat',k:.75,pitch:620}),
+dog:C('كلب','#c28a52','#c28a52','#c28a52','#7a4a22',{style:'none',ears:'dog',k:.8,pitch:250}),
+rabbit:C('أرنب','#f1f1f4','#f1f1f4','#f1f1f4','#f9a8c4',{style:'none',ears:'rabbit',k:.75,pitch:560}),
+bear:C('دب','#8b5a2b','#8b5a2b','#8b5a2b','#c99a6b',{style:'none',ears:'round',pitch:130}),
+panda:C('باندا','#ffffff','#222222','#222222','#222222',{style:'none',ears:'round',extra:'patch',pitch:270}),
+lion:C('أسد','#f2b84b','#f2b84b','#f2b84b','#b45f16',{style:'mane',ears:'round',pitch:110}),
+fox:C('ثعلب','#ea6a20','#ea6a20','#7c2d12','#ffffff',{style:'none',ears:'cat',pitch:340}),
+monkey:C('قرد','#8a5a36','#8a5a36','#8a5a36','#e8bd93',{style:'none',ears:'side',k:.8,pitch:480}),
+mouse:C('فأر','#a8a8b3','#a8a8b3','#a8a8b3','#f9b8c8',{style:'none',ears:'big',k:.65,pitch:700})
+};
+const ACTS={stand:'واقف',walk:'يمشي',run:'يركض',wave:'يسلّم',dance:'يرقص',jump:'ينط',sit:'قاعد',clap:'يصفق',point:'يأشّر',up:'يرفع إيديه',think:'يفكر',laugh:'يضحك',cry:'يبكي',fall:'يقع',fight:'يقاتل',kick:'يركل',shake:'يصافح',hug:'يعانق',nod:'يهز راسه نعم',no:'يهز راسه لا',manual:'تحريك يدوي (اسحب النقاط)',rec:'حركتي المسجلة'};
+const ACTS_EN={stand:'Stand',walk:'Walk',run:'Run',wave:'Wave',dance:'Dance',jump:'Jump',sit:'Sit',clap:'Clap',point:'Point',up:'Hands up',think:'Think',laugh:'Laugh',cry:'Cry',fall:'Fall',fight:'Fight',kick:'Kick',shake:'Handshake',hug:'Hug',nod:'Nod',no:'Shake head',manual:'Manual pose',rec:'My recorded motion'};
+/* مواضع الإيدين والرجلين بنسبة من طول الشخصية، ونقطة الأصل عند القدمين */
+const REST=()=>({hl:[-.19,-.27],hr:[.19,-.27],fl:[-.09,0],fr:[.09,0]});
+function poseFor(e,act,t){
+  const p=REST(),s=Math.sin;let lift=0,tilt=0;
+  if(act=='manual')return{p:e.pose||REST(),lift,tilt};
+  if(act=='walk'||act=='run'){const f=act=='run'?12:7,a=act=='run'?.17:.11,w=s(t*f),c=Math.cos(t*f);
+    p.fl=[-.04+w*a,-Math.max(0,c)*.08];p.fr=[.04-w*a,-Math.max(0,-c)*.08];p.hl=[-.12-w*a,-.36];p.hr=[.12+w*a,-.36];lift=-Math.abs(c)*.02;if(act=='run')tilt=.1}
+  if(act=='wave')p.hr=[.27+s(t*9)*.07,-.78];
+  if(act=='dance'){p.hl=[-.28,-.58+s(t*6)*.18];p.hr=[.28,-.58-s(t*6)*.18];p.fl=[-.12,-Math.max(0,s(t*6))*.08];p.fr=[.12,-Math.max(0,-s(t*6))*.08];tilt=s(t*3)*.09}
+  if(act=='jump'){const j=Math.abs(s(t*4));lift=-j*.25;p.hl=[-.24,-.4-j*.4];p.hr=[.24,-.4-j*.4];p.fl=[-.1,-j*.05];p.fr=[.1,-j*.05]}
+  if(act=='sit'){lift=.14;p.fl=[-.2,-.14];p.fr=[.2,-.14];p.hl=[-.11,-.34];p.hr=[.11,-.34]}
+  if(act=='clap'){const a=Math.abs(s(t*8))*.1;p.hl=[-.02-a,-.55];p.hr=[.02+a,-.55]}
+  if(act=='point')p.hr=[.34,-.6];
+  if(act=='up'){p.hl=[-.22,-.88];p.hr=[.22,-.88]}
+  if(act=='think'){p.hr=[.06,-.62];p.hl=[-.06,-.42]}
+    let hx=0,hy=0;
+  if(act=='laugh'){lift=-Math.abs(s(t*11))*.025;p.hl=[-.08,-.36];p.hr=[.08,-.36];tilt=s(t*5)*.05}
+  if(act=='cry'){p.hl=[-.07,-.66];p.hr=[.07,-.66];hy=.025}
+  if(act=='fall'){const k=Math.min(1,t/.9);tilt=k*k*1.5;p.hl=[-.3,-.6];p.hr=[.3,-.6]}
+  if(act=='fight'){const a=Math.max(0,s(t*10)),b=Math.max(0,-s(t*10));p.hl=[-.1+a*.34,-.55];p.hr=[.12+b*.22,-.55];p.fl=[-.14,0];p.fr=[.14,0]}
+  if(act=='kick'){const k=Math.max(0,s(t*5));p.fr=[.09+k*.17,-k*.2];tilt=-k*.14;p.hl=[-.28,-.5];p.hr=[.2,-.45]}
+  if(act=='shake')p.hr=[.3,-.42+s(t*10)*.035];
+  if(act=='hug'){const k=Math.min(1,t/.8);p.hl=[-.19+k*.33,-.27-k*.2];p.hr=[.19+k*.17,-.27-k*.24];tilt=k*.08}
+  if(act=='nod')hy=Math.abs(s(t*5))*.03;
+  if(act=='no')hx=s(t*7)*.03;
+  return{p,lift,tilt,hx,hy};
+}
+function limb(a,b,len,bend,w,col){ /* مفصلين: كوع أو ركبة */
+  const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||.001,k=Math.min(d,len*.999),ux=dx/d,uy=dy/d,h=Math.sqrt(Math.max(0,len*len/4-k*k/4));
+  const end=[a[0]+ux*k,a[1]+uy*k],mid=[a[0]+ux*k/2-uy*h*bend,a[1]+uy*k/2+ux*h*bend];
+  g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...a);g.lineTo(...mid);g.lineTo(...end);g.stroke();return end;
+}
+const dot=(x,y,r,c,ry=r)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,ry,0,0,7);g.fill()};
+const poly=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.fill()};
+function drawChar(d,e,po,H,mouth,t,mood){
+  const P2=k=>[po.p[k][0]*H,po.p[k][1]*H],x=d.extra,sh=e.shirt||d.shirt,pa=e.pants||d.pants,animal=!!d.ears,hy=-.71*H,r=.17*H;
+  const hipY=-.27*H,shY=-.51*H,drop=po.lift>0?po.lift*H:0;
+  if(x.includes('cape'))poly('#dc2626',[-.09*H,shY+drop],[.09*H,shY+drop],[.22*H,-.1*H],[-.22*H,-.1*H]);
+  if(animal){g.strokeStyle=d.skin;g.lineWidth=.045*H;g.lineCap='round';g.beginPath();g.moveTo(.08*H,hipY+drop);g.quadraticCurveTo(.3*H,hipY+drop,(.27+Math.sin(t*4)*.04)*H,shY+drop);g.stroke()}
+  [['fl',-1],['fr',1]].forEach(([k,s])=>{const end=limb([s*.065*H,hipY+drop],P2(k),.276*H,-s,.075*H,pa);dot(end[0]+s*.02*H,end[1],.058*H,animal?d.skin:'#262626',.03*H)});
+  g.save();g.translate(0,drop);
+  if(d.style=='long')dot(0,hy+.06*H,r*1.15,e.hair||d.hair,r*1.3);
+  g.fillStyle=sh;g.beginPath();g.roundRect(-.115*H,shY-.03*H,.23*H,.27*H,.07*H);g.fill();
+  if(x.includes('skirt'))poly(pa,[-.1*H,hipY-.04*H],[.1*H,hipY-.04*H],[.17*H,hipY+.1*H],[-.17*H,hipY+.1*H]);
+  if(animal&&!x.includes('patch'))dot(0,-.37*H,.07*H,'#ffffff88',.09*H);
+  g.restore();
+  [['hl',-1],['hr',1]].forEach(([k,s])=>{const t2=P2(k),end=limb([s*.1*H,shY+drop],[t2[0],t2[1]+drop],.31*H,s,.062*H,sh);dot(end[0],end[1],.037*H,d.skin)});
+  /* الرأس */
+  g.save();g.translate((po.hx||0)*H,drop+(po.hy||0)*H+(mouth>.1?Math.sin(t*9)*.006*H:0));
+  if(po.head){g.translate(0,shY);g.rotate(po.head);g.translate(0,-shY)}
+  const hair=e.hair||d.hair,skin=d.skin,face=d.face?getImg(d.face):null;
+  if(d.style=='mane')dot(0,hy,r*1.35,hair);
+  if(d.style=='hijab'){dot(0,hy,r*1.18,hair);poly(hair,[-r*1.1,hy],[r*1.1,hy],[r*.8,shY+.06*H],[-r*.8,shY+.06*H])}
+  if(d.style=='pony')dot(r*1.05,hy,r*.35,hair,r*.75);
+  if(d.style=='bun')dot(0,hy-r*1.05,r*.42,hair);
+  if(d.style=='curly')for(let i=0;i<7;i++){const a=Math.PI*(.9+i*.2);dot(Math.cos(a)*r,hy+Math.sin(a)*r,r*.4,hair)}
+  const E=d.ears;
+  if(E=='cat')[-1,1].forEach(s=>{poly(skin,[s*r*.95,hy-r*.2],[s*r*.8,hy-r*1.35],[s*r*.2,hy-r*.85]);poly('#f9a8b8',[s*r*.78,hy-r*.55],[s*r*.73,hy-r*1.05],[s*r*.42,hy-r*.82])});
+  if(E=='rabbit')[-1,1].forEach(s=>{dot(s*r*.45,hy-r*1.35,r*.24,skin,r*.8);dot(s*r*.45,hy-r*1.35,r*.12,hair,r*.6)});
+  if(E=='round')[-1,1].forEach(s=>dot(s*r*.8,hy-r*.75,r*.36,x.includes('patch')?'#222':skin));
+  if(E=='big'||E=='side')[-1,1].forEach(s=>{const yy=E=='big'?hy-r*.7:hy;dot(s*r,yy,r*.5,skin);dot(s*r,yy,r*.3,hair)});
+  if(d.style=='robot'){g.fillStyle=skin;g.beginPath();g.roundRect(-r,hy-r,r*2,r*2,r*.3);g.fill();g.fillStyle='#64748b';g.fillRect(-r*.04,hy-r*1.35,r*.08,r*.35);dot(0,hy-r*1.4,r*.14,hair)}
+  else if(d.style=='alien'){dot(0,hy,r,skin,r*1.05);[-1,1].forEach(s=>{g.strokeStyle=skin;g.lineWidth=r*.1;g.beginPath();g.moveTo(s*r*.4,hy-r*.8);g.lineTo(s*r*.7,hy-r*1.35);g.stroke();dot(s*r*.7,hy-r*1.4,r*.14,'#f472b6')})}
+  else dot(0,hy,r,skin);
+  if(E=='dog')[-1,1].forEach(s=>dot(s*r*1.0,hy+r*.1,r*.28,hair,r*.7));
+  if(E&&!x.includes('patch'))dot(0,hy+r*.42,r*.55,E=='side'?hair:'#ffffffaa',r*.4);
+  if(['short','long','pony','bun'].includes(d.style)){g.fillStyle=hair;g.beginPath();g.arc(0,hy-r*.08,r*1.03,Math.PI*1.02,Math.PI*1.98);g.quadraticCurveTo(0,hy-r*.35,-r*1.02,hy-r*.14);g.fill()}
+  if(d.style=='bald')[-1,1].forEach(s=>dot(s*r*.92,hy-r*.1,r*.2,hair,r*.35));
+  if(x.includes('patch'))[-1,1].forEach(s=>dot(s*r*.38,hy-r*.05,r*.27,'#222',r*.32));
+  const blink=(t+(e.id?e.id.charCodeAt(0)*.13:0))%3.2<.13;
+  [-1,1].forEach(s=>{const ex=s*r*.36,ey=hy-r*.05;if(blink){g.fillStyle='#222';g.fillRect(ex-r*.14,ey,r*.28,r*.06)}else{dot(ex,ey,r*.17,'#fff',r*.2);dot(ex+r*.03,ey+r*.02,r*.1,d.eyes||'#1b1b1b');dot(ex+r*.07,ey-r*.04,r*.035,'#fff')}});
+  if(x.includes('mask'))[-1,1].forEach(s=>{g.strokeStyle='#dc2626';g.lineWidth=r*.12;g.beginPath();g.ellipse(s*r*.36,hy-r*.05,r*.25,r*.27,0,0,7);g.stroke()});
+  if(E)dot(0,hy+r*.27,r*.12,'#3a2020',r*.09);
+  if(x.includes('nose'))dot(0,hy+r*.2,r*.17,'#ef4444');
+  if(x.includes('beard')){g.fillStyle=hair;g.beginPath();g.arc(0,hy+r*.25,r*.82,0,Math.PI);g.fill()}
+  if(x.includes('mustache'))dot(0,hy+r*.36,r*.36,hair,r*.11);
+  const my=hy+r*.55;
+  if(mood=='angry'||mood=='sad')[-1,1].forEach(q=>{g.strokeStyle='#3a2015';g.lineWidth=r*.08;g.beginPath();const out=mood=='angry'?-.42:-.24,inn=mood=='angry'?-.24:-.42;g.moveTo(q*r*.56,hy+r*out);g.lineTo(q*r*.18,hy+r*inn);g.stroke()});
+  if(mood=='surprised')[-1,1].forEach(q=>{g.strokeStyle='#3a2015';g.lineWidth=r*.07;g.beginPath();g.arc(q*r*.36,hy-r*.28,r*.2,Math.PI*1.2,Math.PI*1.8);g.stroke()});
+  if(mood=='cry')[-1,1].forEach(q=>{for(let i=0;i<2;i++){const k=(t*1.6+i*.5)%1;dot(q*r*(.4+k*.12),hy+r*(.15+k*.8),r*.07,'#38bdf8',r*.11)}});
+  if(mood=='happy')[-1,1].forEach(q=>dot(q*r*.6,hy+r*.3,r*.16,'#ff6b8a55',r*.1));
+  if(mouth<=.1&&(mood=='sad'||mood=='cry'||mood=='angry')){g.strokeStyle='#5b1a1a';g.lineWidth=r*.07;g.beginPath();g.arc(0,my+r*.14,r*.2,Math.PI+.5,-.5);g.stroke()}
+  else if(mouth<=.1&&mood=='surprised')dot(0,my,r*.11,'#5b1a1a',r*.14);
+  else if(mouth<=.1&&mood=='happy'){g.fillStyle='#5b1a1a';g.beginPath();g.arc(0,my-r*.08,r*.24,0,Math.PI);g.fill()}
+  else
+  if(mouth>.1){dot(0,my,r*.2,'#5b1a1a',r*(.05+mouth*.2));dot(0,my+r*mouth*.1,r*.1,'#f87171',r*mouth*.07)}
+  else{g.strokeStyle='#5b1a1a';g.lineWidth=r*.07;g.beginPath();g.arc(0,my-r*.12,r*.22,.5,Math.PI-.5);g.stroke()}
+  if(x.includes('glasses')){g.strokeStyle='#222';g.lineWidth=r*.06;[-1,1].forEach(s=>{g.beginPath();g.arc(s*r*.36,hy-r*.05,r*.26,0,7);g.stroke()});g.beginPath();g.moveTo(-r*.1,hy-r*.08);g.lineTo(r*.1,hy-r*.08);g.stroke()}
+  if(x.includes('crown'))poly('#facc15',[-r*.6,hy-r*.8],[-r*.65,hy-r*1.45],[-r*.3,hy-r*1.1],[0,hy-r*1.55],[r*.3,hy-r*1.1],[r*.65,hy-r*1.45],[r*.6,hy-r*.8]);
+  if(/\bcap\b|helmet/.test(x)){const c=/\bcap\b/.test(x)?'#172554':'#facc15';g.fillStyle=c;g.beginPath();g.arc(0,hy-r*.45,r*.85,Math.PI,0);g.fill();g.fillRect(-r*1.05,hy-r*.52,r*2.1,r*.16)}
+  if(x.includes('chef')){g.fillStyle='#fff';g.fillRect(-r*.55,hy-r*1.35,r*1.1,r*.65);[-.45,0,.45].forEach(i=>dot(i*r,hy-r*1.4,r*.36,'#fff'))}
+  if(/(^| )hat/.test(x)){dot(0,hy-r*.75,r*1.35,'#d9a441',r*.2);dot(0,hy-r*.95,r*.7,'#e8b957',r*.45)}
+  if(x.includes('bubble')){g.strokeStyle='#e2e8f0';g.lineWidth=r*.14;g.fillStyle='#bae6fd33';g.beginPath();g.arc(0,hy,r*1.3,0,7);g.fill();g.stroke()}
+  if(face&&face.complete&&face.width){g.save();g.beginPath();g.arc(0,hy,r*1.08,0,7);g.clip();const m=Math.min(face.width,face.height);g.drawImage(face,(face.width-m)/2,(face.height-m)/2,m,m,-r*1.08,hy-r*1.08,r*2.16,r*2.16);g.restore();if(mouth>.1)dot(0,hy+r*.55,r*.2,'#5b1a1a',r*(.05+mouth*.18))}
+  g.restore();
+}
+</script>
+<script>
+'use strict';
+/* ===== الخلفيات: 14 مكان × 4 أوقات = 56 ===== */
+const PLACES_BG={meadow:'مرج',forest:'غابة',desert:'صحرا',sea:'بحر',beach:'شاطئ',mountains:'جبال',snow:'تلج',city:'مدينة',street:'شارع',village:'ضيعة',park:'ملعب وحديقة',home:'غرفة بالبيت',school:'صف المدرسة',space:'فضاء',castle:'قلعة',palace:'قصر',restaurant:'مطعم',cafe:'مقهى',hospital:'مستشفى',university:'جامعة',farm:'مزرعة',fantasy:'عالم خيالي',game:'عالم ألعاب',ruins:'آثار تاريخية',kitchen:'مطبخ',bedroom:'غرفة نوم'};
+const PLACES_EN={meadow:'Meadow',forest:'Forest',desert:'Desert',sea:'Sea',beach:'Beach',mountains:'Mountains',snow:'Snow',city:'City',street:'Street',village:'Village',park:'Playground',home:'Living room',school:'Classroom',space:'Space',castle:'Castle',palace:'Palace',restaurant:'Restaurant',cafe:'Cafe',hospital:'Hospital',university:'University',farm:'Farm',fantasy:'Fantasy world',game:'Game world',ruins:'Ancient ruins',kitchen:'Kitchen',bedroom:'Bedroom'};
+const TIMES_EN={morning:'Morning',day:'Day',sunset:'Sunset',night:'Night'};
+const TIMES={morning:['الصبح','#ffc9a9','#fff0d6','#ffb08818'],day:['الضهر','#5fb8ff','#d8f3ff','#0000'],sunset:['الغروب','#553a8a','#ff9a57','#ff6a2b30'],night:['الليل','#060a20','#26316a','#06104a80']};
+const rnd=i=>{const x=Math.sin(i*99.13)*43758.5;return x-Math.floor(x)};
+function background(key,t,W,H){
+  let[pl,tm]=String(key).split(':');if(!PLACES_BG[pl])pl='meadow';const T=TIMES[tm]||(tm='day',TIMES.day);
+  const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  const hill=(y,a,c,ph=0,f=170)=>{g.fillStyle=c;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+20;x+=20)g.lineTo(x,H*y+Math.sin(x/f+ph)*a);g.lineTo(W,H);g.fill()};
+  const tree=(x,y,s,c)=>{rect('#7a4a22',x-s*.08,y-s*.5,s*.16,s*.5);dot(x,y-s*.7,s*.32,c);dot(x-s*.22,y-s*.55,s*.24,c);dot(x+s*.22,y-s*.55,s*.24,c)};
+  const house=(x,y,s,c)=>{rect(c,x,y-s,s,s);poly('#b4533c',[x-s*.12,y-s],[x+s/2,y-s*1.55],[x+s*1.12,y-s]);rect('#6b3f22',x+s*.4,y-s*.45,s*.22,s*.45);rect(tm=='night'?'#ffe27a':'#a5dcff',x+s*.1,y-s*.8,s*.22,s*.22)};
+  const stars=n=>{for(let i=0;i<n;i++){g.globalAlpha=.5+.5*Math.sin(t*2+i);dot(rnd(i)*W,rnd(i+200)*H*.7,1+rnd(i+400)*2.5,'#fff')}g.globalAlpha=1};
+  if(pl=='space'){const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#03020f');gr.addColorStop(1,{morning:'#3a1c54',day:'#10285c',sunset:'#4a1a22',night:'#0c0c1c'}[tm]);rect(gr,0,0,W,H);stars(160);dot(W*.2,H*.22,H*.1,{morning:'#e8a1d0',day:'#4aa8e8',sunset:'#d97b5b',night:'#cfd3dc'}[tm]);hill(.82,18,'#8d8fa3',1);for(let i=0;i<7;i++)dot(rnd(i+3)*W,H*(.87+rnd(i)*.11),20+rnd(i+8)*35,'#6f7186',8+rnd(i)*10);return}
+  if(pl=='home'||pl=='school'){
+    rect(pl=='home'?'#f6d5b8':'#dcefd9',0,0,W,H);rect(pl=='home'?'#b9825a':'#c9a26b',0,H*.76,W,H*.24);
+    const wx=W*.08,wy=H*.14,ww=W*.22,wh=H*.28,gr=g.createLinearGradient(0,wy,0,wy+wh);gr.addColorStop(0,T[1]);gr.addColorStop(1,T[2]);rect('#fff',wx-10,wy-10,ww+20,wh+20);rect(gr,wx,wy,ww,wh);rect('#fff',wx+ww/2-4,wy,8,wh);
+    if(pl=='school'){rect('#8a5a2b',W*.4,H*.12,W*.52,H*.36);rect('#2f6b4f',W*.415,H*.14,W*.49,H*.32);g.fillStyle='#fff';g.font=`${H*.07}px system-ui`;g.textAlign='center';g.fillText('أ ب ت ث ج ح خ',W*.66,H*.3)}
+    else{rect('#7c5cbf',W*.62,H*.56,W*.3,H*.2);rect('#9678d6',W*.6,H*.66,W*.34,H*.12);rect('#fff',W*.5,H*.16,W*.14,H*.16);hill(.99,0,'#a86f4a');dot(W*.57,H*.24,H*.045,'#ffcf4d')}
+    if(tm=='night'||tm=='sunset')rect(tm=='night'?'#0a0f4040':'#ff6a2b18',0,0,W,H);return}
+  const indoor={palace:['#f3e3b5','#8c2f39'],restaurant:['#f4d9c6','#7a4a32'],cafe:['#d9c2a7','#5e4030'],hospital:['#e3f4f4','#b7c9cf'],kitchen:['#fdf0d5','#9c7b5b'],bedroom:['#cdd5f5','#8a6d8f']}[pl];
+  if(indoor){
+    rect(indoor[0],0,0,W,H);rect(indoor[1],0,H*.76,W,H*.24);
+    const win=(x,y,w,h)=>{rect('#fff',x-8,y-8,w+16,h+16);const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,T[1]);q.addColorStop(1,T[2]);rect(q,x,y,w,h);rect('#fff',x+w/2-3,y,6,h)};
+    const table=x=>{rect('#8a5a2b',x-W*.07,H*.66,W*.14,H*.025);rect('#6b4320',x-6,H*.68,12,H*.12)};
+    if(pl=='palace'){[.1,.3,.7,.9].forEach(v=>{rect('#fff6dd',W*v-22,H*.08,44,H*.68);rect('#d4a62a',W*v-30,H*.08,60,18);rect('#d4a62a',W*v-30,H*.74,60,18)});rect('#b91c1c',W*.4,H*.76,W*.2,H*.24);win(W*.43,H*.14,W*.14,H*.3)}
+    if(pl=='restaurant'||pl=='cafe'){win(W*.06,H*.15,W*.22,H*.28);[.18,.82].forEach(v=>table(W*v));rect('#5b3a24',W*.62,H*.14,W*.3,H*.2);g.fillStyle='#fff';g.textAlign='center';g.font=`bold ${H*.06}px system-ui`;g.fillText(pl=='cafe'?'☕ قهوة':'🍽 مطعم',W*.77,H*.26);[.35,.5,.65].forEach(v=>{rect('#444',W*v,0,3,H*.08);dot(W*v+1,H*.09,H*.025,'#ffd86b')})}
+    if(pl=='hospital'){win(W*.07,H*.15,W*.2,H*.28);rect('#fff',W*.6,H*.6,W*.32,H*.12);rect('#94a3b8',W*.6,H*.72,12,H*.1);rect('#94a3b8',W*.91,H*.72,12,H*.1);rect('#93c5fd',W*.68,H*.6,W*.24,H*.07);rect('#ef4444',W*.47,H*.16,W*.02,H*.14);rect('#ef4444',W*.48-H*.07,H*.23-W*.01,H*.14,W*.02)}
+    if(pl=='kitchen'){win(W*.4,H*.14,W*.2,H*.24);rect('#b5835a',0,H*.56,W,H*.2);for(let x=0;x<W;x+=W/8){rect('#8a5a2b',x+6,H*.59,W/8-12,H*.14);dot(x+W/16,H*.66,5,'#eee')}rect('#e5e7eb',W*.85,H*.24,W*.11,H*.52)}
+    if(pl=='bedroom'){win(W*.1,H*.14,W*.22,H*.28);rect('#7c4a2d',W*.56,H*.48,W*.03,H*.3);rect('#f472b6',W*.59,H*.63,W*.33,H*.12);rect('#fff',W*.6,H*.58,W*.08,H*.06)}
+    if(tm=='night'||tm=='sunset')rect(tm=='night'?'#0a0f4040':'#ff6a2b18',0,0,W,H);return}
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,T[1]);gr.addColorStop(1,T[2]);rect(gr,0,0,W,H);
+  if(tm=='night'){stars(80);dot(W*.83,H*.17,H*.07,'#fff3c4')}else{dot(W*(tm=='morning'?.18:tm=='day'?.84:.5),H*(tm=='sunset'?.6:.17),H*(tm=='sunset'?.12:.075),tm=='sunset'?'#ffd36b':'#ffe04d');
+    for(let i=0;i<4;i++){const x=((rnd(i)*W+t*22*(1+i*.3))%(W+300))-150,y=H*(.09+rnd(i+9)*.2);dot(x,y,40,'#ffffffcc');dot(x+48,y-16,50,'#ffffffcc');dot(x+95,y,38,'#ffffffcc')}}
+  if(pl=='meadow'){hill(.7,35,'#8bd873');hill(.8,22,'#62bd55',2);for(let i=0;i<30;i++)dot(rnd(i)*W,H*(.85+rnd(i+5)*.13),6,['#fff','#ff7aa8','#ffd93d'][i%3])}
+  if(pl=='forest'){for(let i=0;i<16;i++){const x=i*W/15,h=H*(.2+rnd(i)*.22);poly(i%2?'#2f7d55':'#3f9966',[x-80,H*.76],[x,H*.76-h],[x+80,H*.76])}hill(.75,10,'#4a9a48',1);tree(W*.06,H*.92,H*.3,'#2c7a3f');tree(W*.95,H*.9,H*.34,'#358a49')}
+  if(pl=='desert'){hill(.66,45,'#f0bd62');hill(.79,30,'#e3a548',2.5);[.12,.86].forEach(v=>{const x=W*v;rect('#3f8f4f',x-14,H*.55,28,H*.3);rect('#3f8f4f',x-50,H*.64,36,20);rect('#3f8f4f',x-50,H*.58,20,H*.08)})}
+  if(pl=='sea'){hill(.66,12,'#2a9fd6',t*1.5,90);hill(.74,16,'#1c84bd',-t*2,110);hill(.85,18,'#136a9e',t*2.5,130);poly('#fff',[W*.2,H*.5],[W*.2,H*.65],[W*.28,H*.65]);poly('#9a4b2a',[W*.13,H*.65],[W*.31,H*.65],[W*.28,H*.71],[W*.16,H*.71])}
+  if(pl=='beach'){hill(.6,8,'#2a9fd6',t*1.5,90);hill(.68,9,'#4fc0e8',-t*2,70);hill(.76,14,'#f5d78e');tree(W*.9,H*.85,H*.42,'#2f9e57');const x=W*.13;rect('#eee',x,H*.62,8,H*.2);g.fillStyle='#ef4444';g.beginPath();g.arc(x+4,H*.63,H*.11,Math.PI,0);g.fill()}
+  if(pl=='mountains'||pl=='snow'){[[.15,.4],[.48,.55],[.82,.45]].forEach(([x,h],i)=>{const cx=W*x,top=H*(.8-h);poly(['#7d86a8','#646c92','#8b93b5'][i],[cx-W*.28,H*.8],[cx,top],[cx+W*.28,H*.8]);const k=.25;poly('#fff',[cx-W*.28*k,top+H*h*k],[cx,top],[cx+W*.28*k,top+H*h*k])});hill(.75,18,pl=='snow'?'#eef5ff':'#6cbf5c',1);
+    if(pl=='snow'){tree(W*.08,H*.9,H*.25,'#dbeafe');for(let i=0;i<90;i++)dot((rnd(i)*W+Math.sin(t+i)*20)%W,(rnd(i+7)*H+t*(40+rnd(i)*60))%H,2+rnd(i+2)*3,'#fff')}}
+  if(pl=='city'||pl=='street'){for(let i=0;i<12;i++){const w=W/11,x=i*w-20,h=H*(.18+rnd(i)*.34);rect(i%2?'#5b4b7a':'#7a679c',x,H*.74-h,w-8,h);for(let y=H*.74-h+18;y<H*.7;y+=38)for(let c=14;c<w-30;c+=32)rect(tm=='night'?'#ffe08a':'#cfe8ff',x+c,y,13,18)}rect('#b9b4c4',0,H*.74,W,H*.26);if(pl=='street'){rect('#444152',0,H*.82,W,H*.15);for(let x=20;x<W;x+=140)rect('#fff',x,H*.89,70,10)}}
+  if(pl=='village'){hill(.66,40,'#9ccc65',1);hill(.75,12,'#7cb342');[.06,.26,.66,.84].forEach((v,i)=>house(W*v,H*.76,Math.min(W,H)*.14,['#fde6c4','#fff','#f7d0c0','#e6eefc'][i]));tree(W*.5,H*.77,H*.2,'#4e8c3a')}
+  if(pl=='park'){hill(.7,10,'#7ccf6a');tree(W*.1,H*.76,H*.36,'#3f9e4d');tree(W*.9,H*.76,H*.3,'#56b05a');g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(W*.38,H*.56,W*.24,H*.15);rect('#d9c08f',0,H*.88,W,H*.12)}
+  if(pl=='castle'){hill(.72,20,'#6fb35a',1);rect('#a8a3b8',W*.3,H*.36,W*.4,H*.38);[.27,.63].forEach(v=>{rect('#918ca3',W*v,H*.24,W*.1,H*.5);poly('#7c3aed',[W*(v-.01),H*.24],[W*(v+.05),H*.08],[W*(v+.11),H*.24])});for(let x=W*.37;x<W*.63;x+=W*.05)rect('#a8a3b8',x,H*.33,W*.025,H*.04);rect('#4a2c14',W*.46,H*.56,W*.08,H*.18);dot(W*.5,H*.56,W*.04,'#4a2c14')}
+  if(pl=='university'){rect('#6cbf5c',0,H*.74,W,H*.26);rect('#e8dcc0',W*.18,H*.4,W*.64,H*.34);poly('#c9b68f',[W*.16,H*.4],[W*.5,H*.2],[W*.84,H*.4]);for(let i=0;i<7;i++)rect('#fff8e6',W*(.22+i*.09),H*.43,W*.022,H*.31);g.fillStyle='#6b4320';g.textAlign='center';g.font=`bold ${H*.055}px system-ui`;g.fillText('الجامعة',W*.5,H*.35)}
+  if(pl=='farm'){hill(.68,25,'#a3d160',2);hill(.78,8,'#c9a54a');house(W*.08,H*.76,Math.min(W,H)*.22,'#dc4b3e');for(let x=W*.4;x<W;x+=50)rect('#fff',x,H*.72,10,H*.09);rect('#fff',W*.4,H*.74,W*.6,8);for(let i=0;i<40;i++)rect('#e0b84a',rnd(i)*W,H*(.86+rnd(i+4)*.12),6,18)}
+  if(pl=='fantasy'){hill(.7,50,'#c084fc',0,120);hill(.8,30,'#8b5cf6',2);[[.12,.24],[.86,.3],[.7,.16]].forEach(([v,h],i)=>{rect('#f5e8ff',W*v-12,H*(.82-h),24,H*h);dot(W*v,H*(.82-h),H*.09,['#f472b6','#22d3ee','#facc15'][i],H*.06)});for(let i=0;i<3;i++){const y=H*(.25+i*.12)+Math.sin(t+i*2)*12,x=W*(.25+i*.25);dot(x,y,70,'#7c6fb0',18);dot(x,y-8,66,'#86efac',12)}}
+  if(pl=='game'){rect('#65a30d',0,H*.78,W,H*.04);rect('#92400e',0,H*.82,W,H*.18);for(let x=0;x<W;x+=60){rect('#78350f',x,H*.86,28,14);rect('#78350f',x+30,H*.93,28,14)}[[.15,.5],[.45,.36],[.75,.5]].forEach(([x,y])=>{for(let i=0;i<3;i++){rect('#f59e0b',W*x+i*48,H*y,46,46);g.fillStyle='#7c2d12';g.textAlign='center';g.font='bold 30px system-ui';g.fillText('?',W*x+i*48+23,H*y+34)}dot(W*x+70,H*y-40+Math.sin(t*4)*8,16,'#fde047')})}
+  if(pl=='ruins'){hill(.74,18,'#e2b76a',1);[.1,.22,.34,.72,.86].forEach((v,i)=>{const h=H*(.24+rnd(i)*.2);rect('#d8c7a3',W*v,H*.78-h,W*.045,h);rect('#bfa97f',W*v-8,H*.78-h,W*.045+16,16)});rect('#bfa97f',W*.09,H*.36,W*.19,20);poly('#c99a52',[W*.45,H*.76],[W*.56,H*.45],[W*.68,H*.76])}
+  if(tm!='day')rect(T[3],0,H*.5,W,H*.5);
+}
+</script>
+<script>
+'use strict';
+/* قاعدة بيانات المتصفح: المشاريع + المكتبة الشخصية */
+const Store=(()=>{
+  let db;const mem={projects:new Map(),library:new Map()};
+  const open=()=>new Promise(res=>{try{const r=indexedDB.open('animation-ai-studio',1);r.onupgradeneeded=()=>{r.result.createObjectStore('projects',{keyPath:'id'});r.result.createObjectStore('library',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+  const run=(s,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)});
+  return{open,
+    put:(s,o)=>db?run(s,'readwrite',x=>x.put(o)):Promise.resolve(mem[s].set(o.id,o)),
+    all:s=>db?run(s,'readonly',x=>x.getAll()):Promise.resolve([...mem[s].values()]),
+    del:(s,id)=>db?run(s,'readwrite',x=>x.delete(id)):Promise.resolve(mem[s].delete(id)),
+    get persistent(){return!!db}};
+})();
+let saveT;
+function saveNow(){clearTimeout(saveT);saveT=null;const c=clone(P);c.updated=Date.now();try{localStorage.setItem('as_last',c.id)}catch(e){}return Store.put('projects',c).catch(()=>say('⚠️ ما قدرنا نحفظ، نزّل ملف المشروع احتياط.','⚠️ Could not save, download the project file.'))}
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,350)}
+addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
+</script>
+<script>
+'use strict';
+/* الصوت: موسيقى، مؤثرات، تسجيل، مزامنة شفاه */
+const Sound=(()=>{
+  let AC,master,dest,nodes=[],timer;const cache=new Map();
+  function ctx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);dest=AC.createMediaStreamDestination();master.connect(dest)}AC.resume();return AC}
+  /* فك الملف وحساب شدة الصوت 30 مرة بالثانية لتحريك الفم */
+  async function load(url){if(!url)return null;if(!cache.has(url)){try{ctx();const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));const buf=await AC.decodeAudioData(bytes.buffer),d=buf.getChannelData(0),step=Math.floor(buf.sampleRate/30),env=[];for(let i=0;i<d.length;i+=step){let s=0,n=Math.min(step,d.length-i);for(let j=0;j<n;j++)s+=d[i+j]**2;env.push(Math.sqrt(s/n))}const max=Math.max(.02,...env);cache.set(url,{buf,env:env.map(v=>v/max),dur:buf.duration})}catch(e){return null}}return cache.get(url)}
+  const peek=url=>cache.get(url);
+  function play(buf,at,len){const n=AC.createBufferSource();n.buffer=buf;n.connect(master);n.start(AC.currentTime+at);n.stop(AC.currentTime+at+len);nodes.push(n)}
+  function tone(f,at,len,vol=.15,type='sine',f2=f){const o=AC.createOscillator(),v=AC.createGain(),s=AC.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(f2,s+len);v.gain.setValueAtTime(.0001,s);v.gain.exponentialRampToValueAtTime(vol,s+Math.min(.02,len/3));v.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(v);v.connect(master);o.start(s);o.stop(s+len+.05);nodes.push(o)}
+  function noise(at,len,vol,freq){const b=AC.createBuffer(1,Math.ceil(AC.sampleRate*len),AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const n=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain();n.buffer=b;f.type='bandpass';f.frequency.value=freq;v.gain.value=vol;n.connect(f);f.connect(v);v.connect(master);n.start(AC.currentTime+at);nodes.push(n)}
+  const SFX={laugh:['ضحك','Laugh',a=>{for(let i=0;i<7;i++)tone(480-i*18,a+i*.16,.12,.18,'triangle',330)}],cry:['بكاء','Cry',a=>{for(let i=0;i<4;i++)tone(620,a+i*.55,.45,.14,'sine',360)}],scream:['صراخ','Scream',a=>tone(500,a,1,.16,'sawtooth',1300)],whisper:['همس','Whisper',a=>{for(let i=0;i<6;i++)noise(a+i*.22,.18,.25,3500)}],clap:['تصفيق','Applause',a=>{for(let i=0;i<40;i++)noise(a+i*.045+Math.random()*.03,.05,.5,1800)}],knock:['دق باب','Knock',a=>[0,.25,.5].forEach(i=>noise(a+i,.12,2,220))],boom:['انفجار','Boom',a=>{noise(a,1.4,1.6,130);tone(120,a,1,.3,'sine',35)}],magic:['سحر','Magic',a=>[660,880,1100,1320,1760].forEach((f,i)=>tone(f,a+i*.09,.35,.1))],jump:['نطة','Boing',a=>tone(180,a,.35,.2,'square',720)],rain:['مطر','Rain',a=>{for(let i=0;i<14;i++)noise(a+i*.3,.6,.18,2500)}]};
+  const TUNES={happy:[[523,659,784,659,587,698,880,698],.25,'triangle'],calm:[[262,330,392,494,440,392,330,294],.6,'sine'],space:[[220,330,311,415,220,370,294,247],.5,'sine'],action:[[147,147,220,147,175,175,262,196],.18,'sawtooth']};
+  function music(name){const m=TUNES[name];if(!m)return;let i=0,next=.05+AC.currentTime;const tick=()=>{while(next<AC.currentTime+.4){tone(m[0][i++%8],next-AC.currentTime,m[1]*.95,.05,m[2]);next+=m[1]}};tick();timer=setInterval(tick,100)}
+  /* صوت كرتوني للشخصية لما ما يكون لها تسجيل */
+  function babble(e,at,len){const d=look(e),p=d.pitch*(e.mood=='sad'||e.mood=='cry'?.8:1),vol=/همس|whisper/.test(e.voice)?.05:.14;for(let i=0;i<Math.floor(len/.14);i++){if(rnd(i+e.say.length)<.18)continue;tone(p*(.85+rnd(i*7)*.4),at+i*.14,.12,vol,'triangle',p*(.85+rnd(i*3)*.4))}}
+  function stop(){clearInterval(timer);nodes.forEach(n=>{try{n.stop()}catch(e){}});nodes=[]}
+  const readURL=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+  let mr;
+  async function record(done){if(mr&&mr.state=='recording'){mr.stop();return false}const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];mr=new MediaRecorder(st);const rec=mr;rec.ondataavailable=e=>parts.push(e.data);rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());done(await readURL(new Blob(parts,{type:rec.mimeType})))};rec.start();setTimeout(()=>{if(rec.state=='recording')rec.stop()},60000);return true}
+  return{ctx,load,peek,play,babble,music,stop,record,readURL,SFX,get stream(){return dest.stream}};
+})();
+</script>
+<script>
+'use strict';
+const CAMERAS={none:['ثابتة','Static'],in:['تقريب','Zoom in'],out:['تبعيد','Zoom out'],left:['تتحرك يسار','Pan left'],right:['تتحرك يمين','Pan right'],talker:['تلحق المتكلم','Follow speaker'],shake:['اهتزاز','Shake']};
+const WEATHER={none:['صافي','Clear'],rain:['مطر','Rain'],snow:['ثلج','Snow'],fire:['نار','Fire'],smoke:['دخان','Smoke'],leaves:['ورق شجر','Leaves'],hearts:['قلوب','Hearts'],fog:['ضباب','Fog']};
+const MOODS={neutral:['عادي','Neutral'],happy:['مبسوط','Happy'],sad:['زعلان','Sad'],cry:['عم يبكي','Crying'],angry:['معصب','Angry'],surprised:['متفاجئ','Surprised']};
+const TRANS={fade:['تلاشي','Fade'],circle:['دائرة سينمائية','Iris'],bars:['ستارة','Curtain'],white:['ومضة بيضا','Flash'],none:['قطع مباشر','Cut']};
+const ACCESSORIES={glasses:['نضارات','Glasses'],beard:['لحية','Beard'],mustache:['شوارب','Mustache'],crown:['تاج','Crown'],cap:['كاب','Cap'],hat:['برنيطة','Hat'],cape:['عباية بطل','Cape'],skirt:['تنورة','Skirt'],helmet:['خوذة','Helmet']};
+const BASE={'16:9':[1280,720],'9:16':[720,1280],'1:1':[900,900]};
+const look=e=>({...(CHARS[e.val]||CHARS.boy),...e.look});
+const ease=p=>1-Math.pow(1-Math.min(1,Math.max(0,p)),3);
+/* مدة كلام الشخصية: من الصوت إن وجد، وإلا من طول النص */
+const talkLen=e=>Sound.peek(e.audio)?.dur??(e.say?Math.max(1.2,e.say.length*.09):0);
+function wrap(text,max){const out=[];let line='';for(const w of text.split(' ')){const n=line?line+' '+w:w;if(line&&g.measureText(n).width>max){out.push(line);line=w}else line=n}out.push(line);return out}
+function bubble(text,x,y,W,mood){const fs=Math.round(Math.min(W,900)*.034);g.font=`bold ${fs}px system-ui,Tahoma`;g.textAlign='center';g.textBaseline='middle';g.direction=/[\u0600-\u06ff]/.test(text)?'rtl':'ltr';const L=wrap(text,W*.36),w=Math.max(...L.map(l=>g.measureText(l).width))+34,h=L.length*fs*1.35+20,bx=Math.min(W-w/2-8,Math.max(w/2+8,x)),by=Math.max(8,y-h);g.fillStyle=mood=='angry'?'#ffe1d6':'#fff';g.beginPath();g.roundRect(bx-w/2,by,w,h,18);g.fill();poly(g.fillStyle,[bx-11,by+h-2],[bx+11,by+h-2],[Math.min(bx+w/2-18,Math.max(bx-w/2+18,x)),by+h+20]);g.fillStyle='#1b1433';L.forEach((l,i)=>g.fillText(l,bx,by+10+fs*1.35*(i+.5)))}
+/* حركة مسجلة: استيفاء بين اللقطات */
+function sample(m,t){const f=m.frames,tt=t%m.dur;let i=0;while(i<f.length-2&&f[i+1].t<=tt)i++;const a=f[i],b=f[i+1]||a,k=b.t>a.t?Math.min(1,Math.max(0,(tt-a.t)/(b.t-a.t))):0,mix=(u,v)=>u+(v-u)*k,pose={};for(const q in a.pose)pose[q]=[mix(a.pose[q][0],b.pose[q][0]),mix(a.pose[q][1],b.pose[q][1])];return{pose,dx:mix(a.dx,b.dx),dy:mix(a.dy,b.dy)}}
+function charState(e,sc,t,editing,W,H){
+  let x=e.x*W,y=e.y*H,act=e.act,dir=e.flip?-1:1;const tt=t*e.speed;
+  if(!editing&&e.to){const go=sc.dur*(e.back?.42:.75)/e.speed;let k=t/go,from=e.x,to=e.to[0],fy=e.y,ty=e.to[1],moving=k<1;
+    if(e.back&&t>sc.dur*.5){[from,to,fy,ty]=[to,from,ty,fy];k=(t-sc.dur*.5)/go;moving=k<1}else if(e.back&&!moving)moving=false;
+    k=Math.min(1,k);x=(from+(to-from)*k)*W;y=(fy+(ty-fy)*k)*H;if(moving){act=act=='run'?'run':'walk';dir=to<from?-1:1}}
+  let po;
+  if(act=='rec'&&e.motion){const m=sample(e.motion,editing?0:tt);po={p:m.pose,lift:0,tilt:0};x+=m.dx*W;y+=m.dy*H}
+  else po=poseFor(e,editing&&!['manual','sit','stand'].includes(act)?'stand':act,tt);
+  po.head=e.head*Math.PI/180;return{x,y,po,dir}}
+function drawElement(e,sc,t,editing,W,H,talking){
+  if(e.type=='char'){
+    const d=look(e),Hc=e.size*d.k,st=charState(e,sc,t,editing,W,H),{x,y,po,dir}=st,len=talkLen(e),on=!editing&&len>0&&t>=e.at&&t<e.at+len;
+    let mouth=0;if(on){const a=Sound.peek(e.audio);mouth=a?Math.min(1,(a.env[Math.floor((t-e.at)*30)]||0)*1.3):Math.abs(Math.sin(t*13))*.8+.15}
+    if(!editing&&e.act=='laugh')mouth=Math.max(mouth,.4+Math.abs(Math.sin(t*11))*.6);
+    if(sc.shadow)dot(x,y+4,Hc*.2*e.width,'#0004',Hc*.035);
+    g.save();g.translate(x,y+(po.lift<0?po.lift*Hc:0));g.scale(dir*e.width,1);g.rotate(po.tilt);
+    drawChar(d,{...e,...e.look},po,Hc,mouth,t,e.act=='cry'?'cry':e.act=='laugh'?'happy':e.mood);g.restore();
+    e._box={x,y:y-Hc/2,w:Hc*.55*e.width,h:Hc};e._h=Hc;e._pose=po.p;e._dir=dir;
+    if(e.say&&sc._subs&&(editing||(t>=e.at&&t<e.at+len+.6)))talking.push([e.say,x,y-Hc*1.08,e.mood]);
+    return}
+  let x=e.x*W,y=e.y*H,s=1,r=0,a=1,val=e.val,lift=0;const an=editing?'none':e.anim;
+  if(an=='float')lift=Math.sin(t*2.5)*18;if(an=='bounce')lift=-Math.abs(Math.sin(t*4))*80;
+  if(an=='slide')x=-e.size*2+(x+e.size*2)*ease(t/1.2);if(an=='fly')y-=Math.pow(t/sc.dur,2)*H*1.1;
+  if(an=='spin')r=t*2;if(an=='pulse')s=1+Math.sin(t*5)*.1;if(an=='shake')x+=Math.sin(t*35)*9;
+  if(an=='pop'){const p=Math.min(1,t/.6);s=Math.max(.01,p+Math.sin(p*Math.PI)*.35)}if(an=='fade')a=Math.min(1,t/1.5);
+  if(an=='type'&&e.type=='text')val=Array.from(val).slice(0,Math.ceil(t*12)).join('');
+  g.save();g.translate(x,y+lift);g.rotate(r);g.scale(s*(e.flip?-1:1),s);g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';let w=e.size,h=e.size;
+  if(e.type=='img'){const im=getImg(val);if(im.complete&&im.width){w=e.size*1.5;h=w*im.height/im.width;g.drawImage(im,-w/2,-h/2,w,h)}}
+  else if(e.type=='text'){g.font=`bold ${e.size*.6}px system-ui,Tahoma`;g.direction=/[\u0600-\u06ff]/.test(e.val)?'rtl':'ltr';g.lineWidth=e.size*.08;g.strokeStyle='#1b1433';g.lineJoin='round';g.strokeText(val,0,0);g.fillStyle=e.color;g.fillText(val,0,0);w=g.measureText(e.val).width;h=e.size*.8}
+  else{g.font=`${e.size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.fillStyle='#000';g.fillText(val,0,0)}
+  g.restore();e._box={x,y:y+lift,w,h}}
+function weather(k,t,W,H){
+  const each=(n,fn)=>{for(let i=0;i<n;i++)fn(i,rnd(i),rnd(i+50),rnd(i+120))};
+  if(k=='rain'){g.strokeStyle='#cfe6ffaa';g.lineWidth=2;each(220,(i,a,b)=>{const x=a*W,y=(b*H+t*900)%H;g.beginPath();g.moveTo(x,y);g.lineTo(x-5,y+22);g.stroke()})}
+  if(k=='snow')each(160,(i,a,b,c)=>dot((a*W+Math.sin(t+i)*25+W)%W,(b*H+t*(40+c*60))%H,2+c*3,'#fff'));
+  if(k=='fire')each(120,(i,a,b,c)=>{const p=(t*(.5+c)+b)%1;dot(W*(.35+a*.3)+Math.sin(t*5+i)*12,H*(.98-p*.3),(1-p)*(14+c*22),`rgba(255,${Math.round(220-p*190)},30,${.75-p*.6})`)});
+  if(k=='smoke')each(60,(i,a,b,c)=>{const p=(t*(.12+c*.1)+b)%1;dot(W*(.4+a*.2)+p*(a-.5)*W*.3,H*(.95-p*.8),20+p*90,`rgba(120,120,130,${.28*(1-p)})`)});
+  if(k=='leaves')each(45,(i,a,b,c)=>dot((a*W+t*(40+c*50))%W,(b*H+t*(50+c*40))%H,11,['#e07a2f','#c2410c','#a3b332'][i%3],5+Math.sin(t*4+i)*4));
+  if(k=='hearts'){g.textAlign='center';g.font='34px sans-serif';each(30,(i,a,b,c)=>{g.fillStyle='#ff4d7d';g.fillText('♥',a*W+Math.sin(t+i)*20,H-((b*H+t*(50+c*50))%H))})}
+  if(k=='fog')each(14,(i,a,b)=>dot((a*W+t*25*(i%2?1:-1)+W*2)%W,H*(.5+b*.5),W*.2,'#ffffff1c',H*.09))}
+function camera(sc,t,W,H){
+  const k=Math.min(1,t/sc.dur),e=k*k*(3-2*k);let z=sc.zoom,cx=W/2,cy=H/2;
+  if(sc.camera=='in')z*=1+.35*e;if(sc.camera=='out')z*=1.35-.35*e;
+  if(sc.camera=='left'||sc.camera=='right'){z*=1.3;cx=W*(.5+(sc.camera=='left'?1:-1)*(.12-.24*e))}
+  if(sc.camera=='talker'){const s=sc.els.filter(x=>x.type=='char'&&x.say&&t>=x.at).sort((a,b)=>b.at-a.at)[0];if(s&&s._box){z*=1.3;cx=s._cam=(s._cam??W/2)+(s._box.x-(s._cam??W/2))*Math.min(1,(t-s.at)*.25);cy=H*.55}}
+  if(sc.camera=='shake'){z*=1.06;cx+=Math.sin(t*41)*7;cy+=Math.cos(t*37)*6}
+  z=Math.max(1,z);cx=Math.min(W-W/2/z,Math.max(W/2/z,cx));cy=Math.min(H-H/2/z,Math.max(H/2/z,cy));
+  g.translate(W/2,H/2);if(sc.angle){const a=sc.angle*Math.PI/180;g.rotate(a);const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));g.scale(c+s*Math.max(W/H,H/W),c+s*Math.max(W/H,H/W))}g.scale(z,z);g.translate(-cx,-cy)}
+function drawScene(sc,t,editing){
+  const[W,H]=BASE[P.ratio];g.setTransform(cv.width/W,0,0,cv.height/H,0,0);g.direction='rtl';sc._subs=P.subs;
+  g.save();if(!editing)camera(sc,t,W,H);
+  const im=sc.custom&&getImg(sc.custom);
+  if(im){g.fillStyle='#000';g.fillRect(0,0,W,H);if(im.complete&&im.width){const k=Math.max(W/im.width,H/im.height)*sc.bgZoom;g.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k)}}else background(sc.bg,t,W,H);
+  const talking=[];sc.els.forEach(e=>drawElement(e,sc,t,editing,W,H,talking));
+  weather(sc.weather,t,W,H);
+  if(sc.light<100){g.fillStyle=`rgba(5,5,30,${(100-sc.light)/120})`;g.fillRect(0,0,W,H)}else if(sc.light>100){g.fillStyle=`rgba(255,245,210,${(sc.light-100)/200})`;g.fillRect(0,0,W,H)}
+  talking.forEach(a=>bubble(a[0],a[1],a[2],W,a[3]));
+  if(editing){const e=sc.els.find(e=>e.id==sel);if(e&&e._box){const b=e._box;g.setLineDash([12,8]);g.lineWidth=4;g.strokeStyle='#fff';g.strokeRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);
+    if(e.to){g.beginPath();g.moveTo(e.x*W,e.y*H);g.lineTo(e.to[0]*W,e.to[1]*H);g.stroke();dot(e.to[0]*W,e.to[1]*H,16,'#ffb84d')}g.setLineDash([]);
+    if(e.type=='char'&&e.act=='manual'&&e._pose)for(const k in e._pose)dot(e.x*W+e._pose[k][0]*e._h*e._dir*e.width,e.y*H+e._pose[k][1]*e._h,Math.max(15,e._h*.043),'#ffb84dcc')}}
+  g.restore();
+  if(sc.caption&&P.subs){const fs=Math.round(Math.min(W,1000)*.038);g.font=`bold ${fs}px system-ui,Tahoma`;g.textAlign='center';g.textBaseline='middle';g.direction=/[\u0600-\u06ff]/.test(sc.caption)?'rtl':'ltr';const L=wrap(sc.caption,W*.88),lh=fs*1.45,top=H-lh*L.length-H*.02;g.fillStyle='#000a';g.fillRect(W*.04,top-6,W*.92,lh*L.length+12);g.fillStyle='#fff';L.forEach((l,i)=>g.fillText(l,W/2,top+lh*(i+.5)))}
+  if(!editing&&sc.transition!='none'){const f=Math.min(1,Math.max(1-t/.45,(t-sc.dur+.45)/.45,0));if(f>0){
+    if(sc.transition=='fade'||sc.transition=='white'){g.fillStyle=sc.transition=='fade'?`rgba(0,0,0,${f})`:`rgba(255,255,255,${f})`;g.fillRect(0,0,W,H)}
+    else if(sc.transition=='bars'){g.fillStyle='#000';g.fillRect(0,0,W/2*f,H);g.fillRect(W-W/2*f,0,W/2*f+1,H)}
+    else{g.fillStyle='#000';g.beginPath();g.rect(0,0,W,H);g.arc(W/2,H/2,Math.hypot(W,H)/2*(1-f),0,7,true);g.fill()}}}
+}
+</script>
+<script>
+'use strict';
+/* ربط حقيقي مع Gemini API. المفتاح يبقى في متصفح المستخدم فقط */
+const AI=(()=>{
+  const get=(k,d='')=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+  const cfg=()=>({key:get('as_key'),text:get('as_text_model','gemini-3.8-flash'),tts:get('as_tts_model','gemini-3.8-flash-tts')});
+  async function call(model,body){const{key}=cfg();if(!key)throw new Error(T('أضف مفتاح API من تبويب الذكاء أول.','Add an API key in the AI tab first.'));
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status+' '+(j.error?.message||r.statusText));return j.candidates?.[0]?.content?.parts||[]}
+  async function speak(text,voice,style){
+    const part={text};if(style)part.speech_metadata={style};
+    const parts=await call(cfg().tts,{contents:[{role:'user',parts:[part]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice}}}});
+    const data=parts.find(p=>p.inlineData)?.inlineData.data;if(!data)throw new Error(T('ما رجع صوت.','No audio returned.'));
+    if(data.startsWith('UklGR'))return'data:audio/wav;base64,'+data;
+    /* PCM خام: نضيف ترويسة WAV */
+    const pcm=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),h=new DataView(new ArrayBuffer(44)),w=(o,s)=>[...s].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));
+    w(0,'RIFF');h.setUint32(4,36+pcm.length,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,24000,true);h.setUint32(28,48000,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,pcm.length,true);
+    return Sound.readURL(new Blob([h,pcm],{type:'audio/wav'}))}
+  async function json(prompt){const parts=await call(cfg().text,{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});return JSON.parse(parts.map(p=>p.text||'').join('').replace(/^```json|```$/g,''))}
+  const pick=(v,obj,d)=>Object.prototype.hasOwnProperty.call(obj,v)?v:d;
+  const num=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
+  async function film(story){
+    const j=await json(`You are an animation director. Turn the story into 2-8 scenes. Reply with JSON only:
+{"scenes":[{"place":"","time":"","caption":"","duration":8,"camera":"","weather":"","characters":[{"id":"","type":"","x":0.2,"moveToX":null,"action":"","mood":"","line":"","start":0.5,"facingLeft":false}]}]}
+place: ${Object.keys(PLACES_BG)}. time: ${Object.keys(TIMES)}. camera: ${Object.keys(CAMERAS)}. weather: ${Object.keys(WEATHER)}. type: ${Object.keys(CHARS)}. action: ${Object.keys(ACTS).filter(a=>a!='rec'&&a!='manual')}. mood: ${Object.keys(MOODS)}.
+x and moveToX are 0.1-0.9. Keep the same "type" for the same person in every scene. Lines are short, in the story's language, with "start" times so speakers take turns. Story:\n${story}`);
+    const list=(j.scenes||[]).slice(0,12).map(s=>scene({bg:pick(s.place,PLACES_BG,'meadow')+':'+pick(s.time,TIMES,'day'),caption:String(s.caption||''),dur:num(s.duration,3,30,8),camera:pick(s.camera,CAMERAS,'none'),weather:pick(s.weather,WEATHER,'none'),
+      els:(s.characters||[]).slice(0,5).map(c=>{const x=num(c.x,.08,.92,.5);return ch(pick(c.type,CHARS,'boy'),{x,to:c.moveToX==null?null:[num(c.moveToX,.08,.92,x),.82],act:pick(c.action,ACTS,'stand'),mood:pick(c.mood,MOODS,'neutral'),say:String(c.line||''),at:num(c.start,0,25,0),flip:!!c.facingLeft})})}));
+    if(!list.length)throw new Error(T('ما رجعت مشاهد.','No scenes returned.'));return list}
+  async function character(desc){const j=await json(`Design a cartoon character from this description. Reply JSON only: {"base":"one of ${Object.keys(CHARS)}","skin":"#hex","hair":"#hex","shirt":"#hex","pants":"#hex","eyes":"#hex","style":"short|long|pony|bun|curly|bald|hijab","accessories":["glasses","beard","mustache","crown","cap","hat","cape","skirt"]}. Description: ${desc}`);
+    const hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v:undefined,base=pick(j.base,CHARS,'boy'),look={};
+    for(const k of['skin','hair','shirt','pants','eyes'])if(hex(j[k]))look[k]=j[k];
+    if(!CHARS[base].ears&&!['robot','alien'].includes(base)){if(['short','long','pony','bun','curly','bald','hijab'].includes(j.style))look.style=j.style;if(Array.isArray(j.accessories))look.extra=j.accessories.filter(a=>ACCESSORIES[a]).join(' ')}
+    return{base,look}}
+  return{cfg,speak,film,character,json};
+})();
+</script>
+<script>
+'use strict';
+/* المعاينة والتصدير */
+const VIDEO_TYPES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+const videoType=()=>window.MediaRecorder&&cv.captureStream&&VIDEO_TYPES.find(t=>MediaRecorder.isTypeSupported(t));
+function sizeCanvas(res=720){const[W,H]=BASE[P.ratio],k=res/Math.min(W,H);const w=Math.round(W*k),h=Math.round(H*k);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const loadAudio=()=>Promise.all(P.scenes.flatMap(s=>[s.audio,...s.els.map(e=>e.audio)]).filter(Boolean).map(Sound.load));
+function cueScene(sc){
+  const n=Sound.peek(sc.audio);if(n)Sound.play(n.buf,0,sc.dur);
+  if(Sound.SFX[sc.sfx]&&sc.sfxAt<sc.dur)Sound.SFX[sc.sfx][2](sc.sfxAt);
+  sc.els.forEach(e=>{delete e._cam;if(e.type!='char'||e.at>=sc.dur)return;const a=Sound.peek(e.audio);if(a)Sound.play(a.buf,e.at,Math.min(a.dur,sc.dur-e.at));else if(e.say)Sound.babble(e,e.at,Math.min(talkLen(e),sc.dur-e.at))})}
+async function run({record=false,one=false}={}){
+  if(playing){playing=false;return}
+  if(busy)return;busy=true;Sound.ctx();await loadAudio();
+  const list=one?[S()]:P.scenes,type=videoType();let rec,chunks=[];
+  if(record&&!type){busy=false;say('متصفحك ما بيدعم التصدير، جرّب Chrome أو Safari محدّث.','This browser cannot export video.');return}
+  sel=null;sizeCanvas(record?P.res:720);
+  if(record){drawScene(list[0],0,false);
+    rec=new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(),...Sound.stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:P.res>1080?3e7:P.res>720?1e7:6e6});
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>{const ext=type.includes('mp4')?'mp4':'webm';download(new Blob(chunks,{type}),(P.name||'film').replace(/[^\p{L}\p{N} _-]/gu,'')+'.'+ext);say('✅ خلص التصدير ('+ext+')','✅ Exported ('+ext+')')};
+    rec.start(1000)}
+  playing=true;setPlayingUI(true);Sound.music(P.music);
+  let i=0,last=-1,t0=performance.now();
+  const frame=now=>{
+    if(!playing)return finish();
+    let t=Math.max(0,(now-t0)/1000);
+    if(t>=list[i].dur){t0=now;t=0;if(++i>=list.length)return finish()}
+    if(i!=last){last=i;cueScene(list[i])}
+    drawScene(list[i],t,false);showTime(t,list[i].dur);
+    if(record)say(`⏺ عم يتسجل المشهد ${i+1}/${list.length} — خليك بالصفحة`,`⏺ Recording scene ${i+1}/${list.length}, keep this page open`);
+    requestAnimationFrame(frame)};
+  function finish(){if(rec&&rec.state!='inactive')rec.stop();Sound.stop();playing=busy=false;setPlayingUI(false);render()}
+  requestAnimationFrame(frame)}
+</script>
+<script>
+'use strict';
+const EMOJI='🚗 🚀 ✈️ ⛵ 🚲 🏠 🌳 🌴 🌸 ☀️ 🌙 ⭐ ☁️ 🌈 🎈 🎁 ⚽ 📚 🍎 🎂 💡 👑 ⚔️ 🗝️ 🪑 🛏️ 🐦 🦋 🐟 🐪 🐘 ❤️'.split(' ');
+const VOICES=[['Kore','نسائي حازم','Female, firm'],['Aoede','نسائي خفيف','Female, breezy'],['Leda','نسائي شبابي','Female, youthful'],['Sulafat','نسائي دافي','Female, warm'],['Puck','رجالي مرح','Male, upbeat'],['Charon','رجالي هادي','Male, informative'],['Orus','رجالي حازم','Male, firm'],['Fenrir','رجالي متحمس','Male, excitable']];
+const STYLES=[['','طبيعي','Natural'],['a young child, high pitched and playful','طفل','Child'],['cheerful, laughing','ضاحك','Laughing'],['sad, crying','باكي','Crying'],['shouting loudly','صراخ','Shouting'],['whispering','همس','Whisper'],['angry','معصب','Angry']];
+const HAIR={short:['قصير','Short'],long:['طويل','Long'],pony:['ذيل حصان','Ponytail'],bun:['كعكة','Bun'],curly:['مجعد','Curly'],bald:['أصلع','Bald'],hijab:['حجاب','Hijab']};
+const MUSIC={'':['بدون','None'],happy:['مرحة','Happy'],calm:['هادية','Calm'],space:['غامضة','Mystery'],action:['حماسية','Action']};
+const ANIMS={none:['ثابت','Still'],float:['عايم','Float'],bounce:['نط','Bounce'],slide:['دخول','Slide in'],fly:['طيران','Fly'],spin:['دوران','Spin'],pulse:['نبض','Pulse'],shake:['رجة','Shake'],pop:['ظهور مفاجئ','Pop'],fade:['تلاشي','Fade in'],type:['كتابة','Typing']};
+let tab='cast',picking=false,recording=null,library=[];
+const change=fn=>{if(busy)return;fn();render()};
+const onE=fn=>change(()=>{const e=E();if(e)fn(e)});
+const quiet=()=>{if(!busy){drawScene(S(),scrub,scrub>0);save()}};
+window.redraw=()=>{if(P&&!playing)drawScene(S(),scrub,scrub==0)};
+const setVal=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+const button=(text,fn,cls='')=>{const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=fn;return b};
+function fill(sel_,entries){const v=$(sel_).value;$(sel_).replaceChildren(...entries.map(([k,ar,en])=>new Option(T(ar,en),k)));$(sel_).value=v}
+const pairs=o=>Object.entries(o).map(([k,v])=>[k,...v]);
+function setPlayingUI(on){$('play').textContent=on?T('⏹ إيقاف','⏹ Stop'):T('▶ عاين الفيلم','▶ Preview film');for(const id of['export','one','playOne','png'])$(id).disabled=on}
+function showTime(t,d){$('time').textContent=t.toFixed(1)+' / '+d+T(' ث',' s');$('scrub').value=t/d*100}
+function showTab(k){tab=k;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id=='t-'+k));document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab==k))}
+function render(){
+  sizeCanvas();cur=Math.max(0,Math.min(cur,P.scenes.length-1));const s=S(),e=E();scrub=0;
+  $('timeline').replaceChildren(...P.scenes.map((x,i)=>{const b=button(`${i+1} · ${x.dur}${T('ث','s')}`,()=>change(()=>{cur=i;sel=null}),i==cur?'on':'');b.style.width=Math.max(62,x.dur*9)+'px';return b}));
+  showTime(0,s.dur);
+  setVal('bg',s.bg);setVal('dur',s.dur);$('durV').textContent=s.dur+T(' ث',' s');setVal('caption',s.caption);
+  for(const k of['camera','zoom','angle','light','weather','transition','sfx','sfxAt','bgZoom'])setVal(k,s[k]);
+  $('sfxV').textContent=s.sfxAt;$('shadow').className=s.shadow?'on':'';$('noBg').hidden=$('saveBg').hidden=$('bgZoom').hidden=!s.custom;$('sNoAud').hidden=!s.audio;
+  setVal('music',P.music);setVal('ratio',P.ratio);setVal('res',P.res);setVal('pname',P.name);$('subs').className=P.subs?'on':'';
+  $('none').hidden=!!e;$('selBox').hidden=!e;const isC=e?.type=='char';
+  document.querySelectorAll('.charOnly').forEach(x=>x.hidden=!isC);$('objBox').hidden=isC;$('recMotion').hidden=!isC;
+  if(e){setVal('size',e.size);if(!isC){$('txt').hidden=$('color').hidden=e.type!='text';setVal('txt',e.type=='text'?e.val:'');setVal('anim',e.anim);setVal('color',e.color)}
+    else{const d=look(e);for(const k of['act','speed','head','say','at','mood','voice','style','width'])setVal(k,k=='style'?e.voiceStyle||'':k=='voice'?e.voice||'Kore':e[k]);
+      $('atV').textContent=e.at;$('noAud').hidden=!e.audio;$('back').className=e.back?'on':'';$('hairStyle').value=d.style;$('hairStyle').disabled=!!d.ears||['robot','alien'].includes(e.val);
+      document.querySelectorAll('[data-look]').forEach(i=>i.value=e.look[i.dataset.look]||d[i.dataset.look]||'#1b1b1b');
+      $('acc').replaceChildren(...Object.entries(ACCESSORIES).map(([k,n])=>{const has=d.extra.split(' ').includes(k);return button(T(...n),()=>onE(x=>{const set=new Set(look(x).extra.split(' ').filter(Boolean));has?set.delete(k):set.add(k);x.look.extra=[...set].join(' ')}),has?'on':'')}))}}
+  drawScene(s,0,true);save();
+}
+/* ===== قوائم ثابتة (تتحدث عند تغيير اللغة) ===== */
+function setLang(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG=='ar'?'rtl':'ltr';$('lang').textContent=T('English','العربية');
+  document.querySelectorAll('[data-en]').forEach(x=>{x.dataset.ar??=x.textContent;x.textContent=LANG=='ar'?x.dataset.ar:x.dataset.en});
+  const bgv=$('bg').value;$('bg').replaceChildren(...Object.keys(PLACES_BG).map(p=>{const og=document.createElement('optgroup'),n=T(PLACES_BG[p],PLACES_EN[p]);og.label=n;for(const k in TIMES)og.append(new Option(n+' - '+T(TIMES[k][0],TIMES_EN[k]),p+':'+k));return og}));$('bg').value=bgv;
+  fill('act',Object.keys(ACTS).map(k=>[k,ACTS[k],ACTS_EN[k]]));fill('camera',pairs(CAMERAS));fill('weather',pairs(WEATHER));fill('transition',pairs(TRANS));fill('mood',pairs(MOODS));fill('anim',pairs(ANIMS));fill('hairStyle',pairs(HAIR));fill('music',pairs(MUSIC));
+  fill('voice',VOICES);fill('style',STYLES);fill('sfx',[['','بدون','None'],...Object.entries(Sound.SFX).map(([k,v])=>[k,v[0],v[1]])]);
+  $('say').placeholder=T('شو بدها تحكي الشخصية؟','What should the character say?');$('caption').placeholder=T('ترجمة أسفل المشهد','Subtitle');$('desc').placeholder=T('مثلاً: بنت شعرها أحمر ولابسة نضارات','e.g. girl with red hair and glasses');
+  $('story').placeholder=T('طفل بيدخل على بيت قديم، بيلتقي برفيقه، وبيحكوا سوا وبيضحكوا','A boy enters an old house, meets his friend, they talk and laugh');
+  const type=videoType();$('fmt').textContent=!type?T('متصفحك ما بيدعم تصدير الفيديو.','Video export is not supported here.'):type.includes('mp4')?T('متصفحك بيصدّر MP4. دقة 4K بدها جهاز قوي.','Your browser exports MP4. 4K needs a fast device.'):T('متصفحك بيصدّر WebM مو MP4. دقة 4K بدها جهاز قوي.','Your browser exports WebM, not MP4. 4K needs a fast device.');
+}
+/* ===== المكتبة والمشاريع ===== */
+async function refreshLib(){library=await Store.all('library');$('lib').replaceChildren(...library.flatMap(it=>{const icon={char:'🧍',move:'🕺',bg:'🖼'}[it.kind];return[button(icon+' '+it.name,()=>change(()=>{
+    if(it.kind=='char'){const e=ch(it.data.val,clone(it.data));e.id=uid();e.x=.5;e.say='';e.audio=null;e.to=null;S().els.push(e);sel=e.id}
+    else if(it.kind=='bg')S().custom=it.data;
+    else{const e=E();if(e?.type=='char'){e.motion=clone(it.data);e.act='rec'}else say('اختار شخصية أول.','Select a character first.')}})),
+    button('✕',async()=>{await Store.del('library',it.id);refreshLib()})]}))}
+async function toLib(kind,data){const n=library.filter(x=>x.kind==kind).length+1;await Store.put('library',{id:uid(),kind,name:({char:T('شخصية','Character'),move:T('حركة','Motion'),bg:T('خلفية','Background')})[kind]+' '+n,data:kind=='bg'?data:clone(data)});await refreshLib();say('✅ انحفظت بمكتبتك (تبويب الشخصيات).','✅ Saved to your library.')}
+async function refreshProjects(){const all=(await Store.all('projects')).sort((a,b)=>b.updated-a.updated);
+  $('projects').replaceChildren(...all.map(p=>{const row=document.createElement('div');row.className='row';const del=button('🗑',async()=>{if(del.textContent=='🗑'){del.textContent=T('أكيد؟','Sure?');return}await Store.del('projects',p.id);refreshProjects()});
+    row.append(button(`${p.name} (${p.scenes.length})`,async()=>{if(busy)return;await saveNow();openProject(p)},p.id==P.id?'on':''));if(p.id!=P.id)row.append(del);return row}))}
+function normalize(p){p=project(p);p.scenes=p.scenes.map(s=>{s=scene(s);s.els=s.els.map(e=>e.type=='char'?ch(e.val,e):el(e));return s});return p}
+function openProject(p){P=normalize(p);cur=0;sel=null;render();refreshProjects()}
+/* ===== الأحداث ===== */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);if(tab=='proj')saveNow().then(refreshProjects)});
+$('lang').onclick=()=>{if(busy)return;LANG=LANG=='ar'?'en':'ar';try{localStorage.setItem('as_lang',LANG)}catch(e){}setLang();buildCast();render()};
+$('play').onclick=()=>run();$('playOne').onclick=()=>run({one:true});$('export').onclick=()=>run({record:true});$('one').onclick=()=>run({record:true,one:true});
+$('png').onclick=()=>{if(busy)return;const k=sel;sel=null;sizeCanvas(P.res);drawScene(S(),scrub,scrub==0);cv.toBlob(b=>{download(b,'scene.png');sel=k;render()})};
+$('scrub').oninput=async e=>{if(busy)return;scrub=e.target.value/100*S().dur;await loadAudio();showTime(scrub,S().dur);drawScene(S(),scrub,false)};
+$('addS').onclick=()=>change(()=>{P.scenes.splice(++cur,0,scene({bg:S().bg}));sel=null});
+$('dupS').onclick=()=>change(()=>{const c=clone(S());c.els.forEach(e=>e.id=uid());P.scenes.splice(++cur,0,c);sel=null});
+const swap=d=>change(()=>{const a=P.scenes,j=cur+d;if(j<0||j>=a.length)return;[a[cur],a[j]]=[a[j],a[cur]];cur=j});
+$('upS').onclick=()=>swap(-1);$('downS').onclick=()=>swap(1);
+let armed=0;$('delS').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();say('اضغط حذف كمان مرة للتأكيد.','Tap delete again to confirm.');return}armed=0;change(()=>{P.scenes.splice(cur,1);if(!P.scenes.length)P.scenes=[scene()];sel=null})};
+for(const k of['bg','camera','weather','transition','sfx'])$(k).onchange=e=>change(()=>{S()[k]=e.target.value;if(k=='bg')S().custom=null});
+for(const k of['dur','zoom','angle','light','sfxAt','bgZoom'])$(k).oninput=e=>change(()=>S()[k]=+e.target.value);
+$('caption').oninput=e=>{S().caption=e.target.value;quiet()};$('shadow').onclick=()=>change(()=>S().shadow=!S().shadow);
+$('hear').onclick=()=>{Sound.ctx();Sound.SFX[S().sfx]?.[2](0)};
+$('music').onchange=e=>change(()=>P.music=e.target.value);$('ratio').onchange=e=>change(()=>P.ratio=e.target.value);$('res').onchange=e=>change(()=>P.res=+e.target.value);$('subs').onclick=()=>change(()=>P.subs=!P.subs);
+$('pname').oninput=e=>{P.name=e.target.value;save()};
+/* العنصر المحدد */
+for(const k of['size','speed','head','at','width'])$(k).oninput=ev=>onE(e=>e[k]=+ev.target.value);
+for(const k of['anim','mood','color'])$(k).onchange=ev=>onE(e=>e[k]=ev.target.value);
+$('voice').onchange=ev=>onE(e=>e.voice=ev.target.value);$('style').onchange=ev=>onE(e=>e.voiceStyle=ev.target.value);
+$('say').oninput=ev=>{const e=E();if(e){e.say=ev.target.value;quiet()}};$('txt').oninput=ev=>{const e=E();if(e){e.val=ev.target.value;quiet()}};
+$('act').onchange=ev=>onE(e=>{const v=ev.target.value;if(v=='rec'&&!e.motion){say('ما في حركة مسجلة. اضغط «سجّل حركة» تحت الشاشة.','No recorded motion yet.');return}if(v=='manual')e.pose=clone(e._pose||REST());e.act=v});
+document.querySelectorAll('[data-look]').forEach(i=>i.onchange=()=>onE(e=>{e.look[i.dataset.look]=i.value}));
+$('hairStyle').onchange=ev=>onE(e=>e.look.style=ev.target.value);
+$('flip').onclick=()=>onE(e=>e.flip=!e.flip);
+$('front').onclick=()=>onE(e=>{const a=S().els;a.push(...a.splice(a.indexOf(e),1))});
+$('copyE').onclick=()=>onE(e=>{const c=clone(e);c.id=uid();c.x=Math.min(.95,c.x+.1);S().els.push(c);sel=c.id});
+$('delE').onclick=()=>onE(e=>{S().els.splice(S().els.indexOf(e),1);sel=null});
+$('goto').onclick=()=>{picking=true;say('📍 اضغط على الشاشة وين بدك يروح.','📍 Tap the stage where it should go.');cv.scrollIntoView({behavior:'smooth',block:'center'})};
+$('back').onclick=()=>onE(e=>{e.back=!e.back;if(e.back&&!e.to)e.to=[Math.min(.9,e.x+.3),e.y]});
+$('stay').onclick=()=>onE(e=>{e.to=null;e.back=false});
+$('saveChar').onclick=()=>{const e=E();if(e)toLib('char',e)};
+$('saveMove').onclick=()=>{const e=E();if(e?.motion)toLib('move',e.motion);else say('سجّل حركة أول.','Record a motion first.')};
+$('saveBg').onclick=()=>{if(S().custom)toLib('bg',S().custom)};
+/* تسجيل الحركة: اسحب الإيدين والرجلين أو الجسم أثناء التسجيل */
+$('recMotion').onclick=()=>{const e=E();if(!e)return;
+  if(recording){stopMotion();return}
+  e.pose=clone(e._pose||REST());e.act='manual';e.to=null;render();
+  const x0=e.x,y0=e.y,t0=performance.now(),frames=[];
+  recording={e,frames,x0,y0,t0,timer:setInterval(()=>{const t=(performance.now()-t0)/1000;frames.push({t,pose:clone(e.pose),dx:e.x-x0,dy:e.y-y0});$('recMotion').textContent=T('⏹ خلص ','⏹ Stop ')+t.toFixed(0);if(t>=20)stopMotion()},80)};
+  say('⏺ حرّك الإيدين والرجلين أو اسحب الجسم، وبعدين اضغط «خلص».','⏺ Drag the limbs or body, then press Stop.')};
+function stopMotion(){const r=recording;if(!r)return;recording=null;clearInterval(r.timer);$('recMotion').textContent=T('⏺ سجّل حركة','⏺ Record motion');
+  if(r.frames.length>1){r.e.motion={dur:r.frames.at(-1).t,frames:r.frames};r.e.act='rec';r.e.x=r.x0;r.e.y=r.y0;say('✅ انحفظت الحركة. اضغط تشغيل لتشوفها.','✅ Motion recorded. Press preview.')}render()}
+/* الصوت */
+async function setVoice(e,url){const a=await Sound.load(url);if(!a){say('ما قدرنا نقرا ملف الصوت.','Could not read that audio.');return}const sc=P.scenes.find(s=>s.els.includes(e));e.audio=url;if(sc)sc.dur=Math.min(60,Math.max(sc.dur,Math.ceil(e.at+a.dur+.5)));render();say('✅ انضاف الصوت ومتزامن مع التم.','✅ Audio added and lip-synced.')}
+async function sceneAudio(sc,url){const a=await Sound.load(url);if(!a){say('ما قدرنا نقرا ملف الصوت.','Could not read that audio.');return}sc.audio=url;sc.dur=Math.min(60,Math.max(sc.dur,Math.ceil(a.dur)));render()}
+async function micTo(btn,done){try{const label=btn.textContent,on=await Sound.record(url=>{btn.textContent=btn.dataset.label;done(url)});if(on){btn.dataset.label=label;btn.textContent=T('⏹ وقّف','⏹ Stop')}}catch(e){say('ما انفتح المايك. تأكد من الإذن (لازم الموقع https) أو ارفع ملف.','Microphone unavailable. Allow it (https required) or upload a file.')}}
+$('mic').onclick=()=>{const e=E();micTo($('mic'),url=>e&&setVoice(e,url))};
+$('smic').onclick=()=>{const s=S();micTo($('smic'),url=>sceneAudio(s,url))};
+const onFile=(id,fn)=>$(id).onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f&&!busy)try{await fn(f)}catch(e){say('ما قدرنا نفتح الملف.','Could not open that file.')}};
+onFile('aud',async f=>{const e=E();if(e)await setVoice(e,await Sound.readURL(f))});
+onFile('saud',async f=>sceneAudio(S(),await Sound.readURL(f)));
+$('noAud').onclick=()=>onE(e=>e.audio=null);$('sNoAud').onclick=()=>change(()=>S().audio=null);
+async function withBusy(btn,fn){btn.disabled=true;say('⏳ لحظة...','⏳ Working...');try{await fn()}catch(err){$('status').textContent='⚠️ '+err.message}btn.disabled=false}
+$('tts').onclick=()=>withBusy($('tts'),async()=>{const e=E();if(!e?.say)throw new Error(T('اكتب الكلام أول.','Write the line first.'));await setVoice(e,await AI.speak(e.say,e.voice||'Kore',e.voiceStyle))});
+/* الصور */
+async function shrink(f,max,type='image/png'){const im=new Image();im.src=await Sound.readURL(f);await im.decode();const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const src=c.toDataURL(type,.88);await getImg(src).decode();return src}
+function add(e){change(()=>{S().els.push(e);sel=e.id})}
+onFile('img',async f=>add(el({type:'img',val:await shrink(f,900),size:300})));
+onFile('faceImg',async f=>{const face=await shrink(f,400,'image/jpeg');add(ch('boy',{look:{face,extra:''}}));showTab('sel')});
+onFile('bgImg',async f=>{const src=await shrink(f,1920,'image/jpeg');change(()=>S().custom=src)});
+$('noBg').onclick=()=>change(()=>S().custom=null);
+$('addT').onclick=()=>add(el({type:'text',val:T('اكتب هون','Type here'),y:.25,size:120}));
+EMOJI.forEach(m=>$('emo').append(button(m,()=>add(el({val:m,x:.3+Math.random()*.4})))));
+function buildCast(){$('cast').replaceChildren(...Object.keys(CHARS).map(k=>{const b=button('',()=>add(ch(k,{x:.2+Math.random()*.6}))),c=document.createElement('canvas'),n=document.createElement('small');c.width=c.height=90;n.textContent=LANG=='ar'?CHARS[k].name:k[0].toUpperCase()+k.slice(1);b.append(c,n);const old=g;g=c.getContext('2d');g.translate(45,88);drawChar(CHARS[k],{},{p:REST(),lift:0},80,0,1);g=old;return b}))}
+/* السحب على الشاشة */
+let drag=null;
+const pos=ev=>{const r=cv.getBoundingClientRect(),[W,H]=BASE[P.ratio];return{x:(ev.clientX-r.left)*W/r.width,y:(ev.clientY-r.top)*H/r.height,W,H}};
+cv.onpointerdown=ev=>{if(busy)return;const p=pos(ev),me=E();
+  if(scrub){render();return}
+  if(picking){picking=false;if(me){me.to=[p.x/p.W,p.y/p.H];say('✅ رح يمشي لهنيك. اضغط «هالمشهد».','✅ It will walk there.')}render();return}
+  if(me?.type=='char'&&me.act=='manual'){for(const k in me.pose){if(Math.hypot(p.x-(me.x*p.W+me.pose[k][0]*me._h*me._dir*me.width),p.y-(me.y*p.H+me.pose[k][1]*me._h))<Math.max(28,me._h*.065)){drag={e:me,limb:k};cv.setPointerCapture(ev.pointerId);return}}}
+  if(recording){const e=recording.e;drag={e,dx:e.x-p.x/p.W,dy:e.y-p.y/p.H};cv.setPointerCapture(ev.pointerId);return}
+  const hit=[...S().els].reverse().find(e=>e._box&&Math.abs(p.x-e._box.x)<e._box.w/2&&Math.abs(p.y-e._box.y)<e._box.h/2);
+  sel=hit?hit.id:null;if(hit){drag={e:hit,dx:hit.x-p.x/p.W,dy:hit.y-p.y/p.H};cv.setPointerCapture(ev.pointerId);showTab('sel')}render()};
+cv.onpointermove=ev=>{if(!drag)return;const p=pos(ev),e=drag.e;
+  if(drag.limb){const k=drag.limb,side=k[1]=='l'?-1:1,[ox,oy,len]=k[0]=='h'?[side*.1,-.51,.31]:[side*.065,-.27,.276];let dx=(p.x-e.x*p.W)/e._h*e._dir/e.width-ox,dy=(p.y-e.y*p.H)/e._h-oy;const m=Math.min(1,len/(Math.hypot(dx,dy)||1));e.pose[k]=[ox+dx*m,oy+dy*m]}
+  else{e.x=p.x/p.W+drag.dx;e.y=p.y/p.H+drag.dy}drawScene(S(),0,true)};
+cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;save()}};
+/* الذكاء */
+const replaceScenes=list=>change(()=>{P.scenes=list;cur=0;sel=null});
+async function backupBeforeAI(){await saveNow();const c=clone(P);c.id=uid();c.name+=T(' (نسخة قبل التوليد)',' (before generating)');c.updated=Date.now();await Store.put('projects',c)}
+$('gen').onclick=()=>withBusy($('gen'),async()=>{const t=$('story').value.trim();if(!t)throw new Error(T('اكتب القصة أول.','Write a story first.'));if(busy)return;const list=await AI.film(t);await backupBeforeAI();replaceScenes(list);say('✅ جهزت المشاهد. القديم محفوظ نسخة بالمشاريع.','✅ Scenes ready. A copy of the old ones is in Projects.')});
+const WHO=[[/قط|cat/i,'cat'],[/كلب|dog/i,'dog'],[/أسد|lion/i,'lion'],[/أرنب|rabbit/i,'rabbit'],[/روبوت|robot/i,'robot'],[/فضائي|alien/i,'alien'],[/بنت|طفلة|girl/i,'girl'],[/ولد|طفل|صبي|boy/i,'boy'],[/رفيق|صديق|friend/i,'player'],[/(^| )(أب|الأب|بابا|رجل)( |$)|father|\bman\b/i,'dad'],[/(^| )(أم|الأم|ماما|امرأة)( |$)|mother|woman/i,'mom'],[/جد\b|grandpa/i,'grandpa'],[/ملك|king/i,'king'],[/أميرة|princess/i,'princess'],[/دكتور|طبيب|doctor/i,'doctor']];
+const WHERE=[[/فضاء|space|كوكب/i,'space'],[/قلعة|castle/i,'castle'],[/قصر|palace/i,'palace'],[/مطعم|restaurant/i,'restaurant'],[/مقهى|قهوة|cafe/i,'cafe'],[/مستشفى|hospital/i,'hospital'],[/جامعة|university/i,'university'],[/مدرس|صف|school/i,'school'],[/مزرعة|farm/i,'farm'],[/مطبخ|kitchen/i,'kitchen'],[/شاطئ|beach/i,'beach'],[/بحر|sea/i,'sea'],[/غاب|forest/i,'forest'],[/صحرا|desert/i,'desert'],[/جبل|mountain/i,'mountains'],[/تلج|ثلج|snow/i,'snow'],[/بيت|منزل|house|home/i,'home'],[/شارع|street/i,'street'],[/مدين|city/i,'city'],[/ضيع|قري|village/i,'village'],[/حديق|ملعب|park/i,'park']];
+function localFilm(text){let bg='meadow',hero=['boy'];return text.split(/\n|[.!؟،,]/).map(l=>l.trim()).filter(Boolean).slice(0,12).map(l=>{
+  const w=WHERE.find(p=>p[0].test(l));if(w)bg=w[1];let who=WHO.filter(k=>k[0].test(l)).map(k=>k[1]).slice(0,3);if(!who.length||/الاثن|التنين|both/i.test(l))who=hero;else if(/يلتقي|بيلتقي|meets/i.test(l))who=[...new Set([...hero,...who])].slice(0,3);hero=who;
+  const act=/يضحك|ضحك|laugh/i.test(l)?'laugh':/يبكي|بكي|cry/i.test(l)?'cry':/يرقص|dance/i.test(l)?'dance':/يركض|run/i.test(l)?'run':/يقع|fall/i.test(l)?'fall':'stand',walks=/يدخل|بيدخل|يمشي|راح|طلع|enter|walk/i.test(l);
+  return scene({bg:bg+':'+(/ليل|night/i.test(l)?'night':/غروب|sunset/i.test(l)?'sunset':'day'),caption:l,dur:7,els:who.map((k,i)=>ch(k,{x:walks&&!i?.08:.25+i*.25,to:walks&&!i?[.3,.82]:null,act,flip:i>0,mood:act=='laugh'?'happy':'neutral',say:/حوار|يحك|بيحك|talk/i.test(l)?(i?T('أهلين فيك!','Hi there!'):T('كيفك؟','How are you?')):'',at:1+i*2}))})})}
+$('genLocal').onclick=async()=>{const t=$('story').value.trim();if(!t)return say('اكتب القصة أول.','Write a story first.');if(busy)return;await backupBeforeAI();replaceScenes(localFilm(t));say('✅ جهزت المشاهد. القديم محفوظ نسخة بالمشاريع.','✅ Scenes ready. A copy of the old ones is in Projects.')};
+$('mkChar').onclick=()=>withBusy($('mkChar'),async()=>{const d=$('desc').value.trim();if(!d)throw new Error(T('اكتب الوصف أول.','Describe the character first.'));const r=await AI.character(d);add(ch(r.base,{look:r.look}));showTab('sel');say('✅ انضافت الشخصية.','✅ Character added.')});
+for(const[id,k]of[['key','as_key'],['textModel','as_text_model'],['ttsModel','as_tts_model']]){$(id).value=AI.cfg()[{key:'key',textModel:'text',ttsModel:'tts'}[id]];$(id).oninput=e=>{try{localStorage.setItem(k,e.target.value.trim())}catch(x){}}}
+$('testKey').onclick=()=>withBusy($('testKey'),async()=>{const r=await AI.json('Reply with this JSON only: {"ok":true}');if(!r.ok)throw new Error(T('رد غير متوقع.','Unexpected reply.'));say('✅ الربط شغال! هلأ فيك تبني مشاهد وتولّد أصوات.','✅ Connected! You can now build scenes and voices.')});
+/* المشاريع */
+$('newP').onclick=async()=>{if(busy)return;await saveNow();openProject(project())};
+$('exportP').onclick=()=>download(new Blob([JSON.stringify(clone(P))],{type:'application/json'}),'project.json');
+onFile('importP',async f=>{const d=JSON.parse(await f.text());if(!d.scenes?.length)throw 0;await saveNow();d.id=uid();openProject(d)});
+/* البداية */
+(async()=>{await Store.open();setLang();buildCast();showTab('cast');
+  let last;try{last=localStorage.getItem('as_last')}catch(e){}
+  const all=await Store.all('projects'),p=all.find(x=>x.id==last);P=p?normalize(p):starter();render();refreshLib();
+  if(!Store.persistent)say('⚠️ المتصفح مانع الحفظ. نزّل ملف المشروع قبل ما تسكّر.','⚠️ Storage is blocked. Download the project file before closing.');
+})();
+</script>
+</body>
+</html>
